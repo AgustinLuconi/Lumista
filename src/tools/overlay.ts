@@ -26,6 +26,18 @@ export function drawBrushCursor(g: CanvasRenderingContext2D, x: number, y: numbe
     twoTone(g, () => (g.moveTo(x - 7, y), g.lineTo(x + 7, y), g.moveTo(x, y - 7), g.lineTo(x, y + 7)));
 }
 
+let sizeHint: { d: number; until: number } | null = null;
+/** Muestra un rato el tamaño del pincel en el centro, mientras se mueve el deslizador. */
+export function hintBrushSize(diameter: number): void {
+  sizeHint = { d: diameter, until: performance.now() + 900 };
+  redrawOverlay();
+  setTimeout(redrawOverlay, 950);
+}
+export function drawSizeHint(g: CanvasRenderingContext2D, w: number, h: number, z: number): void {
+  if (!sizeHint || performance.now() > sizeHint.until) return;
+  drawBrushCursor(g, w / 2, h / 2, sizeHint.d * z);
+}
+
 export function drawHandle(
   g: CanvasRenderingContext2D,
   x: number,

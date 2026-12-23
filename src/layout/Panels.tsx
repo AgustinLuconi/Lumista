@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
-import { isPhone, uiActions, useUI } from '@/core/store';
+import { useEditor } from '@/core/editor';
+import { isPhone, uiActions, useUI, type PanelId } from '@/core/store';
+import * as tree from '@/core/tree';
 import { HistoryPanel } from '@/panels/HistoryPanel';
 import { LayersPanel } from '@/panels/LayersPanel';
 import { PropsPanel } from '@/panels/PropsPanel';
@@ -16,21 +18,29 @@ function usePhone(): boolean {
   return v;
 }
 
+/** El panel de propiedades se llama según lo que muestra. */
+function useTitle(sheet: PanelId | null): string {
+  const text = useEditor((s) => (s.doc ? tree.find(s.doc.layers, s.activeId)?.type === 'text' : false));
+  if (!sheet) return '';
+  return sheet === 'props' && text ? 'Texto' : TITLES[sheet];
+}
+
 const TITLES = { layers: 'Capas', props: 'Ajustes', history: 'Historial' };
 
 export function Panels() {
   const { sheet, tab } = useUI();
   const phone = usePhone();
+  const title = useTitle(sheet);
   if (phone) {
     if (!sheet) return null;
     return (
       <aside
-        aria-label={TITLES[sheet]}
+        aria-label={title}
         data-sheet-open={sheet}
-        className="flex h-[min(46dvh,420px)] min-h-0 flex-col border-t border-line bg-panel [grid-area:panel]"
+        className="flex h-[min(46dvh,420px)] min-h-0 flex-col border-t border-line bg-panel [grid-area:panel] landscape:h-auto landscape:w-[min(300px,42vw)] landscape:border-t-0 landscape:border-l"
       >
         <div className="flex h-10 flex-none items-center justify-between pr-1 pl-3">
-          <h2 className="m-0 font-display text-[15px] font-bold">{TITLES[sheet]}</h2>
+          <h2 className="m-0 font-display text-[15px] font-bold">{title}</h2>
           <IconButton icon="down" label="Cerrar panel" onClick={() => uiActions.closeSheet()} />
         </div>
         <div className="min-h-0 flex-1">

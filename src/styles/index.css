@@ -65,11 +65,36 @@
   }
 }
 
+/* Fondo a cuadros para ver la transparencia. */
+.checker {
+  background: repeating-conic-gradient(#3a404b 0 25%, #2a2f38 0 50%) 0 0 / 14px 14px;
+}
+
 /* Tira que se desliza de costado (opciones y herramientas en el celular), con los bordes difuminados. */
 .strip {
   overflow-x: auto;
   scrollbar-width: none;
   overscroll-behavior-x: contain;
+}
+/* Borde derecho desvanecido para mostrar que hay más. Va pegado al borde y, al llegar al final,
+   queda en su propio lugar. (Con mask-image, Chrome dejaba la tira en blanco al desplazarla.) */
+.strip::after {
+  content: '';
+  position: sticky;
+  right: 0;
+  z-index: 1;
+  flex: 0 0 24px;
+  align-self: stretch;
+  background: linear-gradient(to right, transparent, var(--color-panel));
+  pointer-events: none;
+}
+nav > .strip::after {
+  background: linear-gradient(to right, transparent, var(--color-rail));
+}
+@media (min-width: 821px) {
+  nav > .strip::after {
+    display: none;
+  }
 }
 .strip::-webkit-scrollbar {
   display: none;
@@ -89,5 +114,17 @@
   * {
     animation: none !important;
     transition: none !important;
+  }
+}
+
+/* Escribiendo un texto en el celular, el teclado deja poco lugar: se esconden las barras. */
+@media (max-width: 820px) {
+  [data-ready]:has([data-text-input]:focus) :is(nav, [data-options]) {
+    /* Con display: none las tiras perderían su posición. */
+    height: 0;
+    min-height: 0;
+    border: 0;
+    overflow: hidden;
+    visibility: hidden;
   }
 }

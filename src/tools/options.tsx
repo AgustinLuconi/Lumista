@@ -2,14 +2,17 @@
 import type { ReactNode } from 'react';
 import { cx } from '@/ui/cx';
 import { Icon, type IconName } from '@/ui/icons';
+import { ValueInput } from '@/ui/ValueInput';
 import { rememberColor, setBrush, setFg, swapColors, useTools, type BrushId } from './state';
 import { MAX_BRUSH } from './brush-tool';
+import { hintBrushSize } from './overlay';
 
 export const Sep = () => <i className="mx-1 h-6 w-px flex-none bg-line" />;
 
 export function OptButton({
   icon,
   label,
+  caption,
   children,
   onClick,
   primary,
@@ -18,6 +21,8 @@ export function OptButton({
 }: {
   icon: IconName;
   label?: string;
+  /** Nombre corto debajo del ícono: en el celular no hay cartelitos al pasar el mouse. */
+  caption?: string;
   children?: ReactNode;
   onClick: () => void;
   primary?: boolean;
@@ -36,9 +41,11 @@ export function OptButton({
         'inline-flex h-10 min-w-10 flex-none items-center justify-center gap-1.5 rounded-lg px-2 text-[13px] font-semibold whitespace-nowrap hover:bg-panel2 disabled:opacity-35',
         primary && 'bg-accent text-white hover:bg-accent hover:brightness-110',
         pressed && 'bg-accent-soft text-accent',
+        caption && 'h-12 min-w-12 flex-col !gap-0.5 px-1.5 text-[10.5px] leading-none font-medium',
       )}
     >
       <Icon name={icon} />
+      {caption}
       {children}
     </button>
   );
@@ -91,7 +98,7 @@ export function OptSlider({
 }) {
   const pos = ((value - min) / (max - min)) ** (1 / curve);
   return (
-    <label className="flex flex-none items-center gap-2 text-[13px] text-muted">
+    <div className="flex flex-none items-center gap-2 text-[13px] text-muted">
       {label}
       <input
         type="range"
@@ -104,8 +111,17 @@ export function OptSlider({
         onPointerUp={onCommit}
         onKeyUp={onCommit}
       />
-      <output className="w-9 text-ink tabular-nums">{format(value)}</output>
-    </label>
+      <ValueInput
+        label={label}
+        value={value}
+        min={min}
+        max={max}
+        scale={format(1) === '100%' ? 100 : 1}
+        format={format}
+        onChange={onChange}
+        onCommit={onCommit}
+      />
+    </div>
   );
 }
 
@@ -128,7 +144,11 @@ export function BrushSliders({
           max={MAX_BRUSH}
           curve={3}
           value={b.size}
-          onChange={(v) => setBrush(id, { size: Math.max(1, Math.round(v)) })}
+          onChange={(v) => {
+            const size = Math.max(1, Math.round(v));
+            setBrush(id, { size });
+            hintBrushSize(size);
+          }}
         />
       )}
       {fields.includes('hardness') && (

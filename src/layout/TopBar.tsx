@@ -4,7 +4,8 @@ import { editor, useEditor } from '@/core/editor';
 import { uiActions } from '@/core/store';
 import { useView, view } from '@/core/view';
 import { closeProject, useSaveState } from '@/files/autosave';
-import { chooseFiles } from '@/files/open';
+import { chooseFiles, openFiles } from '@/files/open';
+import { removeBackground } from '@/tools/select/subject';
 import { Icon, type IconName } from '@/ui/icons';
 import { Button, IconButton } from '@/ui/kit';
 import { openExport } from './dialogs/ExportDialog';
@@ -20,18 +21,33 @@ const SAVE_TEXT = {
   error: 'Sin guardar',
 };
 
+/** Pega lo copiado acá o, si no hay, una imagen copiada en otra app. */
+async function pasteAny(): Promise<void> {
+  if (editor.hasClipboard) return editor.paste();
+  try {
+    for (const item of await navigator.clipboard.read()) {
+      const type = item.types.find((t) => t.startsWith('image/'));
+      if (type) return await openFiles([new File([await item.getType(type)], 'Pegado', { type })], false);
+    }
+  } catch {
+    // Sin permiso para leer el portapapeles.
+  }
+  uiActions.toast('No hay nada copiado. Seleccioná una parte y tocá Copiar.');
+}
+
 function MainMenu({ close }: { close: () => void }) {
   const items: [IconName, string, () => void][] = [
     ['home', 'Mis proyectos', () => void closeProject()],
     ['plus', 'Imagen nueva', openNew],
     ['folder', 'Abrir archivo', () => chooseFiles({ asNew: true })],
     ['image', 'Agregar imagen como capa', () => chooseFiles({ asNew: false, multiple: true })],
-    ['paste', 'Pegar', () => editor.paste()],
+    ['paste', 'Pegar', () => void pasteAny()],
+    ['cutout', 'Quitar el fondo', () => void removeBackground()],
     ['fit', 'Tamaño de la imagen', openImageSize],
     ['rotate', 'Girar la imagen a la derecha', () => editor.transformDoc('cw')],
     ['history', 'Historial de cambios', () => uiActions.openPanel('history')],
     ['download', 'Exportar o guardar como', openExport],
-    ['help', 'Atajos y gestos', openHelp],
+    ['help', 'Cómo se usa', openHelp],
   ];
   return (
     <div className="grid gap-0.5">
@@ -134,7 +150,7 @@ export function TopBar() {
           <span className="flex-1 font-display text-[18px] font-bold lg:hidden">Lumista</span>
           <span className="flex-1 max-lg:hidden" />
           <InstallButton />
-          <IconButton icon="help" label="Atajos y gestos" onClick={openHelp} />
+          <IconButton icon="help" label="Cómo se usa" onClick={openHelp} />
         </>
       )}
     </header>

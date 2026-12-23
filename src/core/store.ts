@@ -22,6 +22,8 @@ export interface DialogState {
 }
 
 export interface BusyState {
+  /** Si está, se muestra un botón para cancelar. */
+  onCancel?: () => void;
   label: string;
   progress: number | null;
 }
@@ -60,7 +62,7 @@ let busyStack: (BusyState & { id: number })[] = [];
 /** Muestra la tarea de espera más reciente (o ninguna). */
 function showBusy(): void {
   const top = busyStack[busyStack.length - 1];
-  useUI.setState({ busy: top ? { label: top.label, progress: top.progress } : null });
+  useUI.setState({ busy: top ? { label: top.label, progress: top.progress, onCancel: top.onCancel } : null });
 }
 
 export const uiActions = {
@@ -77,7 +79,10 @@ export const uiActions = {
   },
   toast(text: string, kind: Toast['kind'] = '') {
     const id = ++toastSeq;
-    useUI.setState((s) => ({ toasts: [...s.toasts, { id, text, kind }] }));
+    useUI.setState((s) => ({
+      // Una indicación nueva reemplaza a la anterior: apiladas taparían la foto.
+      toasts: [...s.toasts.filter((t) => t.kind === 'err' && t.text !== text), { id, text, kind }],
+    }));
     setTimeout(
       () => useUI.setState((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })),
       kind === 'err' ? 6000 : 3200,
@@ -97,9 +102,9 @@ export const uiActions = {
     useUI.setState({ dialog: null });
   },
   /** Pantalla de espera. Si dos tareas la piden a la vez, se cierra cuando terminan las dos. */
-  busy(label = 'Procesando…') {
+  busy(label = 'Procesando…', onCancel?: () => void) {
     const id = ++busySeq;
-    busyStack.push({ id, label, progress: null });
+    busyStack.push({ id, label, progress: null, onCancel });
     showBusy();
     let finished = false;
     return {

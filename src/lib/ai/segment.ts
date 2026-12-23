@@ -8,7 +8,7 @@
 import { assetUrl, MODELS_AS_BASE64, modelUrl } from '@/core/assets';
 import { createCanvas, ctx2d } from '@/core/util';
 import type { FromWorker, SegmentRequest, SegmentResult, ToWorker } from '@/workers/segment.worker';
-import { UserFacingError } from './errors';
+import { abortError, isAbort, UserFacingError } from './errors';
 import {
   MODEL_SIZE,
   blurRGBAInPlace,
@@ -24,6 +24,7 @@ import {
 
 export interface AIProgress {
   onProgress?: (fraction: number, label?: string) => void;
+  signal?: AbortSignal;
 }
 
 type Source = HTMLCanvasElement | HTMLImageElement;
@@ -116,12 +117,28 @@ async function runOnMainThread(req: SegmentRequest, onProgress: OnProgress): Pro
   return runSegment(req, onProgress);
 }
 
-function runSegmentation(req: SegmentRequest, onProgress: OnProgress): Promise<SegmentResult> {
+function runSegmentation(
+  req: SegmentRequest,
+  onProgress: OnProgress,
+  signal?: AbortSignal,
+): Promise<SegmentResult> {
   const w = startWorker();
   if (!w) return runOnMainThread(req, onProgress);
   return new Promise<SegmentResult>((resolve, reject) => {
     const id = ++seq;
     pending.set(id, { req, onProgress, resolve, reject });
+    signal?.addEventListener(
+      'abort',
+      () => {
+        // El modelo no se puede frenar a mitad de camino: se corta el worker y el próximo pedido arranca otro.
+        if (!pending.delete(id)) return;
+        w.terminate();
+        if (worker === w) worker = null;
+        modelReady = false;
+        reject(abortError());
+      },
+      { once: true },
+    );
     // Se copian (no se transfieren) por si hay que repetir el pedido en el hilo principal.
     w.postMessage({ id, ...req } satisfies ToWorker);
   });
@@ -146,7 +163,7 @@ export const segmentRuntime = (): 'worker' | 'main' | 'idle' =>
  */
 export async function getMask(
   source: Source,
-  { onProgress, guided = true }: AIProgress & { guided?: boolean } = {},
+  { onProgress, signal, guided = true }: AIProgress & { guided?: boolean } = {},
 ): Promise<HTMLCanvasElement> {
   const [w, h] = srcSize(source);
   if (!w || !h) throw new UserFacingError('La imagen está vacía');
@@ -165,8 +182,10 @@ export async function getMask(
   };
   let r: SegmentResult;
   try {
-    r = await runSegmentation(req, report);
+    r = await runSegmentation(req, report, signal);
+    signal?.throwIfAborted();
   } catch (e) {
+    if (isAbort(e)) throw e;
     console.error('[segment]', e);
     const raw = String((e as Error | null)?.message ?? e);
     // Sin conexión solo importa si el modelo todavía no se había cargado.

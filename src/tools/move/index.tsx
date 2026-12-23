@@ -17,6 +17,7 @@ import {
 function Options() {
   const { session, keepRatio } = useTransform();
   const layer = useEditor((s) => (s.doc ? tree.find(s.doc.layers, s.activeId) : null));
+  const clip = useEditor((s) => s.clip);
   const isText = layer?.type === 'text';
   if (!layer) return null;
   return (
@@ -37,21 +38,47 @@ function Options() {
           <Sep />
         </>
       )}
-      <OptButton icon="duplicate" label="Duplicar" onClick={() => editor.duplicate()} />
-      <OptButton icon="trash" label="Eliminar capa" onClick={() => editor.remove()} />
+      <OptButton icon="duplicate" label="Duplicar" caption="Duplicar" onClick={() => editor.duplicate()} />
+      <OptButton icon="trash" label="Eliminar capa" caption="Eliminar" onClick={() => editor.remove()} />
+      {clip > 0 && <OptButton icon="paste" label="Pegar" caption="Pegar" onClick={() => editor.paste()} />}
       <Sep />
-      <OptButton icon="rotate" label="Girar 90°" onClick={() => quickAdjust(rotateBy(Math.PI / 2))} />
+      <OptButton
+        icon="rotate"
+        label="Girar 90°"
+        caption="Girar"
+        onClick={() => quickAdjust(rotateBy(Math.PI / 2))}
+      />
       {!isText && (
         <>
-          <OptButton icon="flipH" label="Reflejar horizontal" onClick={() => quickAdjust(flipBox('h'))} />
-          <OptButton icon="flipV" label="Reflejar vertical" onClick={() => quickAdjust(flipBox('v'))} />
+          <OptButton
+            icon="flipH"
+            label="Reflejar horizontal"
+            caption="Reflejar"
+            onClick={() => quickAdjust(flipBox('h'))}
+          />
+          <OptButton
+            icon="flipV"
+            label="Reflejar vertical"
+            caption="Volcar"
+            onClick={() => quickAdjust(flipBox('v'))}
+          />
         </>
       )}
-      <OptButton icon="center" label="Centrar" onClick={() => quickAdjust(centerBox)} />
-      <OptButton icon="fit" label="Ajustar al lienzo" onClick={() => quickAdjust(fitBox)} />
+      <OptButton icon="center" label="Centrar" caption="Centrar" onClick={() => quickAdjust(centerBox)} />
+      <OptButton icon="fit" label="Ajustar al lienzo" caption="Ajustar" onClick={() => quickAdjust(fitBox)} />
       <Sep />
-      <OptButton icon="forward" label="Traer adelante" onClick={() => editor.nudgeOrder(layer.id, 1)} />
-      <OptButton icon="backward" label="Llevar atrás" onClick={() => editor.nudgeOrder(layer.id, -1)} />
+      <OptButton
+        icon="forward"
+        label="Traer adelante"
+        caption="Adelante"
+        onClick={() => editor.nudgeOrder(layer.id, 1)}
+      />
+      <OptButton
+        icon="backward"
+        label="Llevar atrás"
+        caption="Atrás"
+        onClick={() => editor.nudgeOrder(layer.id, -1)}
+      />
       {!isText && (
         <Chip on={keepRatio} onClick={() => useTransform.setState({ keepRatio: !keepRatio })}>
           Mantener proporción

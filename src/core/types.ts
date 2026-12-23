@@ -74,6 +74,10 @@ export interface TextProps {
   lineHeight: number;
   /** En milésimas del tamaño. */
   spacing: number;
+  /** Contorno por fuera de la letra. Ancho en % del tamaño. */
+  outline?: { color: string; width: number };
+  /** Sombra. Fuerza 0..100. */
+  shadow?: { color: string; strength: number };
 }
 
 export interface TextLayer extends LayerBase {

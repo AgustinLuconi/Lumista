@@ -17,7 +17,7 @@ export function ToolRail() {
   useEffect(() => {
     nav.current
       ?.querySelector(`[data-tool="${tool}"]`)
-      ?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      ?.scrollIntoView({ block: 'nearest', inline: 'center' });
   }, [tool]);
   const panel = (id: PanelId, label: string, icon: IconName) => (
     <button

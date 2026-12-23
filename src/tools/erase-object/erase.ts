@@ -9,7 +9,7 @@ import { uiActions } from '@/core/store';
 import * as tree from '@/core/tree';
 import type { Layer, RasterLayer, Rect } from '@/core/types';
 import { createCanvas, ctx2d, nextFrame } from '@/core/util';
-import { userMessage } from '@/lib/ai/errors';
+import { isAbort, userMessage } from '@/lib/ai/errors';
 import { services } from '@/services';
 import { redrawOverlay } from '../overlay';
 import { marks } from './marks';
@@ -84,8 +84,10 @@ export async function eraseMarked(): Promise<void> {
   running = true;
   const { doc } = editor;
   const { rev } = editor.state;
+  const stop = new AbortController();
   const busy = uiActions.busy(
     services.ai.isInpaintReady() ? 'Borrando…' : 'Preparando la IA (la primera vez tarda más)…',
+    () => stop.abort(),
   );
   try {
     await nextFrame(); // que se vea la espera antes de leer los píxeles
@@ -96,6 +98,7 @@ export async function eraseMarked(): Promise<void> {
     let simple = false;
     const result = await services.ai.inpaint(source, marks.mask(area), {
       onProgress: (f, label) => busy.update(f, label),
+      signal: stop.signal,
       onFallback: () => (simple = true),
     });
     if (editor.state.doc?.id !== doc.id || editor.state.rev !== rev) return;
@@ -143,6 +146,7 @@ export async function eraseMarked(): Promise<void> {
     }
     if (simple) uiActions.toast('No pude cargar la IA y usé un método más simple. Con conexión queda mejor.');
   } catch (e) {
+    if (isAbort(e)) return;
     console.error(e);
     uiActions.toast(userMessage(e, 'No se pudo borrar. Probá con una marca más chica.'), 'err');
   } finally {

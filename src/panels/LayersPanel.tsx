@@ -9,7 +9,7 @@ import { cx } from '@/ui/cx';
 import { Icon } from '@/ui/icons';
 import { IconButton } from '@/ui/kit';
 import { openLayerMenu } from './LayerMenu';
-import { BitmapThumb, LayerThumb } from './Thumb';
+import { LayerThumb, MaskThumb } from './Thumb';
 
 export const BLENDS: readonly (readonly [string, readonly (readonly [BlendMode, string])[]])[] = [
   ['Básico', [['source-over', 'Normal']]],
@@ -181,6 +181,11 @@ export function LayersPanel() {
               key={l.id}
               data-layer={l.id}
               data-active={on || undefined}
+              onContextMenu={(e) => {
+                // Clic derecho, o dejar apretado en el celular.
+                e.preventDefault();
+                if (!drag) openLayerMenu(l.id);
+              }}
               className={cx(
                 'flex items-center gap-1.5 border-b border-line/60 pr-1',
                 on && 'bg-accent-soft',
@@ -243,7 +248,7 @@ export function LayersPanel() {
                     !l.mask.enabled && 'opacity-40',
                   )}
                 >
-                  <BitmapThumb bmp={l.mask.bmp} rev={l.mask.bmp.rev} mask={l.mask.outside} />
+                  <MaskThumb mask={l.mask} doc={doc} rev={l.mask.bmp.rev} />
                 </button>
               )}
               <button

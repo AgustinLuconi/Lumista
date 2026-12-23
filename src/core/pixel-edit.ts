@@ -1,7 +1,7 @@
 // Edición de píxeles con deshacer. Guarda copia de los mosaicos que se tocan, agranda la capa si hace falta
 // y deja un solo paso en el historial. Es la única forma de cambiar los píxeles de una capa o máscara existente.
 import { Bitmap } from './bitmap';
-import { damage, editor, type Snapshot } from './editor';
+import { damage, editor, useEditor, type Snapshot } from './editor';
 import { contains, intersect, isEmpty, rect, roundOut, union } from './rect';
 import { selectionCanvas } from './selection';
 import { uiActions } from './store';
@@ -11,6 +11,14 @@ import { createCanvas, ctx2d } from './util';
 
 const TILE = 256;
 
+/** La capa de imagen editable más cercana hacia abajo; si no hay, la primera que se pueda. */
+export function imageBelow(layers: readonly Layer[], id: string | null): Layer | null {
+  const flat = [...tree.walk(layers)];
+  const i = flat.findIndex((l) => l.id === id);
+  const ok = (l: Layer) => l.type === 'raster' && l.visible && !l.locked;
+  return flat.slice(0, Math.max(0, i)).reverse().find(ok) ?? flat.find(ok) ?? null;
+}
+
 export interface Target {
   layer: Layer;
   isMask: boolean;
@@ -18,8 +26,18 @@ export interface Target {
 
 /** Dónde se pintaría ahora. Si no se puede, avisa por qué y devuelve null. */
 export function paintTarget(opts: { allowMask?: boolean } = {}): Target | null {
-  const l = editor.active();
+  let l = editor.active();
   const { allowMask = true } = opts;
+  // Con un ajuste elegido casi siempre se quiere seguir con la foto: se pasa a la imagen de abajo.
+  // Para pintar dónde se aplica el ajuste hay que elegir su máscara.
+  if (l?.type === 'adjust' && !(allowMask && editor.state.editMask && l.mask)) {
+    const image = imageBelow(editor.doc.layers, l.id);
+    if (image) {
+      l = image;
+      useEditor.setState({ activeId: image.id, editMask: false });
+      uiActions.toast(`Ahora editás la capa “${image.name}”`);
+    }
+  }
   if (!l) {
     uiActions.toast('Elegí una capa para editar', 'err');
     return null;
@@ -32,13 +50,8 @@ export function paintTarget(opts: { allowMask?: boolean } = {}): Target | null {
     uiActions.toast('La capa está oculta: mostrala para editarla', 'err');
     return null;
   }
-  if (allowMask && l.mask && (editor.state.editMask || l.type === 'adjust'))
-    return { layer: l, isMask: true };
+  if (allowMask && l.mask && editor.state.editMask) return { layer: l, isMask: true };
   if (l.type === 'raster') return { layer: l, isMask: false };
-  if (l.type === 'adjust' && allowMask) {
-    editor.addMask(l.id);
-    return { layer: editor.active()!, isMask: true };
-  }
   uiActions.toast(
     l.type === 'text'
       ? 'Es una capa de texto: convertila en imagen o elegí otra capa'

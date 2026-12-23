@@ -46,3 +46,5 @@ e2e/          Playwright (helpers.ts: openApp, tool, drag, pixel, info)
 ## Comandos
 
 `npm run check` (tipos, lint, formato, unitarios) · `npm run test:e2e` · `npm run build` · `npm run build:claude` (versión para ver dentro de Claude). Con un Chrome propio: `CHROME_PATH=/ruta/chrome npm run test:e2e`.
+
+Pruebas opcionales: `TOUR=1` (capturas de cada pantalla), `PERF=1` (fotos grandes) y `MONKEY=1` (uso al azar; `MONKEY_SEED` cambia la corrida).

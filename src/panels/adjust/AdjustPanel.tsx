@@ -4,6 +4,8 @@ import { defaultAdjustment } from '@/core/adjust/defaults';
 import type { Adjustment, LutAdj } from '@/core/adjust/types';
 import { damage, editor, useEditor } from '@/core/editor';
 import type { AdjustLayer, Layer } from '@/core/types';
+import { uiActions } from '@/core/store';
+import { useTools } from '@/tools/state';
 import { Button, Hint, IconButton } from '@/ui/kit';
 import { BasicEditor, BwEditor, HslEditor, LutEditor } from './ColorEditors';
 import { CurvesEditor } from './CurvesEditor';
@@ -39,12 +41,7 @@ function Controls({ layer }: { layer: AdjustLayer }) {
       return <LutEditor id={id} adj={adj} set={set} replace={replace} />;
     }
     case 'invert':
-      return (
-        <Hint>
-          Invierte los colores de todo lo que hay debajo. Para aplicarlo solo en una parte, pintá su máscara
-          con el pincel.
-        </Hint>
-      );
+      return <Hint>Invierte los colores de todo lo que hay debajo.</Hint>;
   }
 }
 
@@ -124,6 +121,20 @@ export function AdjustEditor({ layer }: { layer: AdjustLayer }) {
         </div>
       )}
       <Controls layer={layer} />
+      <Button
+        block
+        icon="brush"
+        className="mt-4 min-h-11"
+        onClick={() => {
+          if (layer.mask) editor.setActive(id, true);
+          else editor.addMask(id);
+          useTools.setState({ tool: 'brush', maskHide: true });
+          uiActions.closeSheet();
+          uiActions.toast('Pintá donde no querés el ajuste. Con Mostrar lo traés de vuelta.');
+        }}
+      >
+        Pintar dónde se aplica
+      </Button>
     </div>
   );
 }

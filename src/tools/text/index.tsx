@@ -1,7 +1,7 @@
 import { editor, useEditor } from '@/core/editor';
 import * as tree from '@/core/tree';
 import type { TextProps } from '@/core/types';
-import { uiActions } from '@/core/store';
+import { uiActions, useUI } from '@/core/store';
 import { controller as mover, pick } from '../move/controller';
 import { OptButton, Sep } from '../options';
 import { useTools } from '../state';
@@ -88,6 +88,8 @@ export const tool: ToolDef = {
       mover.cancel!();
       if (!tap) return;
       if (pick(p.x, p.y)?.type === 'text') focusText();
+      // Con el panel del texto abierto, tocar afuera termina de escribir en vez de sumar otro.
+      else if (useUI.getState().sheet) uiActions.closeSheet();
       else addAt(p.x, p.y);
     },
     draw(g) {

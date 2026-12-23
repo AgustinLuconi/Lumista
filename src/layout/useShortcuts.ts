@@ -1,7 +1,6 @@
 import { useEffect } from 'react';
 import { editor } from '@/core/editor';
 import { useUI } from '@/core/store';
-import * as tree from '@/core/tree';
 import { view } from '@/core/view';
 import { chooseFiles, openFiles } from '@/files/open';
 import { fillSelection } from '@/tools/fill';
@@ -18,7 +17,7 @@ const RUN: Record<Action, () => void> = {
   redo: () => editor.redo(),
   copy: () => void editor.copy(),
   copyMerged: () => void editor.copy(true),
-  cut: () => editor.cut(),
+  cut: () => void editor.cut(),
   // Pegar lo resuelve el evento "paste": puede traer una imagen de otra app.
   paste: () => {},
   selectAll: () => editor.selectAll(),
@@ -34,9 +33,7 @@ const RUN: Record<Action, () => void> = {
   layerDown: () => editor.state.activeId && editor.nudgeOrder(editor.state.activeId, -1),
   fill: fillSelection,
   swap: () => {
-    const { editMask, doc, activeId } = editor.state;
-    const mask = editMask || (doc && tree.find(doc.layers, activeId)?.type === 'adjust');
-    if (mask) useTools.setState((s) => ({ maskHide: !s.maskHide }));
+    if (editor.state.editMask) useTools.setState((s) => ({ maskHide: !s.maskHide }));
     else swapColors();
   },
   defaults: () => useTools.setState({ fg: '#000000', bg: '#ffffff' }),

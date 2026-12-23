@@ -2,10 +2,9 @@ import type { ReactNode } from 'react';
 import { defaultAdjustment } from '@/core/adjust/defaults';
 import type { LutAdj } from '@/core/adjust/types';
 import { editor, useEditor } from '@/core/editor';
+import { imageBelow } from '@/core/pixel-edit';
 import * as tree from '@/core/tree';
-import type { Layer } from '@/core/types';
 import { Icon, type IconName } from '@/ui/icons';
-import { Button } from '@/ui/kit';
 import { useSmall } from './below';
 import { FILTER_KINDS, FILTERS } from './filter-meta';
 import { openFilter } from './filter-session';
@@ -32,19 +31,12 @@ const Title = ({ children }: { children: ReactNode }) => (
 
 const addLut = (l: LutAdj) => void editor.addAdjustment(l, l.name);
 
-/** La capa de imagen más cercana hacia abajo (o la primera que haya). */
-function nearestImage(layers: readonly Layer[], id: string | null): Layer | null {
-  const flat = [...tree.walk(layers)];
-  const i = flat.findIndex((l) => l.id === id);
-  const ok = (l: Layer) => l.type === 'raster' && l.visible && !l.locked;
-  return flat.slice(0, Math.max(0, i)).reverse().find(ok) ?? flat.find(ok) ?? null;
-}
-
 export function Gallery({ header }: { header?: ReactNode }) {
   const small = useSmall(null, 200);
   const active = useEditor((s) => (s.doc ? tree.find(s.doc.layers, s.activeId) : null));
   const masked = useEditor((s) => s.sel !== null);
-  const image = useEditor((s) => (s.doc ? nearestImage(s.doc.layers, s.activeId) : null));
+  const image = useEditor((s) => (s.doc ? imageBelow(s.doc.layers, s.activeId) : null));
+  const target = active?.type === 'raster' ? active : image;
   return (
     <div className="p-3" data-adjust-gallery>
       {header}
@@ -66,25 +58,31 @@ export function Gallery({ header }: { header?: ReactNode }) {
         </Tile>
       </div>
       <Title>{masked ? 'Filtros, solo en lo seleccionado' : 'Filtros'}</Title>
-      {active?.type === 'raster' ? (
-        <div className="grid grid-cols-4 gap-1.5">
-          {FILTER_KINDS.map((k) => (
-            <Tile key={k} icon={FILTERS[k].icon} onClick={() => openFilter(k)}>
-              {FILTERS[k].name}
-            </Tile>
-          ))}
-        </div>
-      ) : (
-        <div className="grid gap-2">
-          <p className="m-0 text-[12.5px] text-muted">
-            Los filtros cambian los píxeles de una capa de imagen. Primero elegí una.
-          </p>
-          {image && (
-            <Button block icon="image" className="min-h-10" onClick={() => editor.setActive(image.id)}>
-              <span className="truncate">Elegir “{image.name}”</span>
-            </Button>
+      {target ? (
+        <>
+          {target !== active && (
+            <p className="mt-0 mb-2 truncate text-[12.5px] text-muted">Cambian la capa “{target.name}”.</p>
           )}
-        </div>
+          <div className="grid grid-cols-4 gap-1.5">
+            {FILTER_KINDS.map((k) => (
+              <Tile
+                key={k}
+                icon={FILTERS[k].icon}
+                onClick={() => {
+                  if (target !== active) editor.setActive(target.id);
+                  openFilter(k);
+                }}
+              >
+                {FILTERS[k].name}
+              </Tile>
+            ))}
+          </div>
+        </>
+      ) : (
+        <p className="m-0 text-[12.5px] text-muted">
+          Los filtros cambian los píxeles de una capa de imagen, y ahora no hay ninguna visible y sin
+          bloquear.
+        </p>
       )}
     </div>
   );

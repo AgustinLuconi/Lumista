@@ -4,13 +4,15 @@ import { compose } from '@/core/compose';
 import { editor, onDamage, useEditor } from '@/core/editor';
 import { intersect, isEmpty, rect, roundOut, union } from '@/core/rect';
 import type { Selection } from '@/core/selection';
+import { uiActions } from '@/core/store';
 import type { Rect } from '@/core/types';
 import { createCanvas, ctx2d } from '@/core/util';
 import { useView, view } from '@/core/view';
 import { toolById } from '@/tools/registry';
-import { redrawOverlay, useOverlay } from '@/tools/overlay';
+import { drawSizeHint, redrawOverlay, useOverlay } from '@/tools/overlay';
 import { useTools } from '@/tools/state';
 import type { ToolPoint } from '@/tools/types';
+import { Icon } from '@/ui/icons';
 import { SelectionBar } from './SelectionBar';
 
 const FULL = Symbol('todo');
@@ -134,7 +136,39 @@ class StageRenderer {
       o.save();
       toolById(useTools.getState().tool).controller.draw?.(o);
       o.restore();
+      const { vw, vh, z } = view.state;
+      drawSizeHint(o, vw, vh, z);
+      if (this.finger) this.drawLoupe(o, this.finger);
     }
+  }
+
+  /** Dedo pintando (null = ninguno): el dedo tapa justo lo que se retoca, así que se muestra al lado. */
+  finger: { x: number; y: number } | null = null;
+
+  private drawLoupe(o: CanvasRenderingContext2D, f: { x: number; y: number }): void {
+    const R = 56;
+    const K = 1.6;
+    // Arriba a la izquierda; si el dedo anda por ahí, a la derecha.
+    const left = f.x > 170 || f.y > 190;
+    const cx = left ? R + 12 : view.state.vw - R - 12;
+    const cy = R + 12;
+    const d = this.dpr;
+    const n = (2 * R) / K;
+    o.save();
+    o.beginPath();
+    o.arc(cx, cy, R, 0, Math.PI * 2);
+    o.fillStyle = '#0b0d10';
+    o.fill();
+    o.clip();
+    o.imageSmoothingEnabled = true;
+    for (const c of [this.main.canvas, this.overlay])
+      o.drawImage(c, (f.x - n / 2) * d, (f.y - n / 2) * d, n * d, n * d, cx - R, cy - R, 2 * R, 2 * R);
+    o.restore();
+    o.beginPath();
+    o.arc(cx, cy, R, 0, Math.PI * 2);
+    o.lineWidth = 3;
+    o.strokeStyle = '#fff';
+    o.stroke();
   }
 
   /** Borde animado de la selección. Los píxeles del borde se calculan una vez por vista. */
@@ -196,6 +230,25 @@ class StageRenderer {
   }
 }
 
+/** En el celular no están los botones de zoom: aparece al acercar, y un toque vuelve a ver todo. */
+function ZoomPill() {
+  const z = useView((s) => s.z);
+  const fitted = useView((s) => s.fitted);
+  if (fitted) return null;
+  return (
+    <button
+      type="button"
+      data-over-stage
+      aria-label="Ver toda la imagen"
+      onClick={() => view.fit()}
+      className="absolute top-2.5 right-2.5 flex h-10 items-center gap-1.5 rounded-full border border-line bg-panel/95 px-3 text-[13px] font-semibold tabular-nums md:hidden"
+    >
+      <Icon name="fit" className="size-4" />
+      {Math.round(z * 100)}%
+    </button>
+  );
+}
+
 export function Stage() {
   const host = useRef<HTMLDivElement>(null);
   const main = useRef<HTMLCanvasElement>(null);
@@ -227,7 +280,10 @@ export function Stage() {
         }
         if (s.sel !== p.sel || s.activeId !== p.activeId || s.rev !== p.rev) r.invalidateOverlay();
       }),
-      attachPointers(el),
+      attachPointers(el, (f) => {
+        r.finger = f;
+        r.invalidateOverlay();
+      }),
     ];
     return () => {
       ro.disconnect();
@@ -246,12 +302,18 @@ export function Stage() {
     >
       <canvas ref={main} className="absolute inset-0 size-full" />
       <canvas ref={over} data-overlay className="absolute inset-0 size-full" />
+      <ZoomPill />
       <SelectionBar />
     </main>
   );
 }
 
-function attachPointers(el: HTMLElement): () => void {
+/** Herramientas donde importa ver qué hay debajo del dedo. */
+const LOUPE = new Set(['brush', 'eraser', 'heal', 'clone', 'light', 'erase-object']);
+
+function attachPointers(el: HTMLElement, onFinger: (f: { x: number; y: number } | null) => void): () => void {
+  const finger = (p: ToolPoint | null) =>
+    onFinger(p?.touch && LOUPE.has(useTools.getState().tool) ? { x: p.sx, y: p.sy } : null);
   const controller = () => toolById(useTools.getState().tool).controller;
   const touches = new Map<number, { x: number; y: number }>();
   let active: number | null = null;
@@ -308,6 +370,7 @@ function attachPointers(el: HTMLElement): () => void {
           if (e.timeStamp - startedAt > 400 && moved > 24) return;
           controller().cancel?.();
           active = null;
+          finger(null);
         }
         gesture = { ...center(), z: view.state.z };
         return;
@@ -351,6 +414,8 @@ function attachPointers(el: HTMLElement): () => void {
       const c = controller();
       if (!t) moved += Math.hypot(e.movementX, e.movementY);
       for (const q of list.length ? list : [e]) c.move?.(point(q));
+      // Recién al arrastrar: un toque corto no la muestra.
+      if (moved > 6) finger(point(e));
     } else if (e.pointerType !== 'touch' && active === null) {
       box = el.getBoundingClientRect();
       const p = point(e);
@@ -367,6 +432,7 @@ function attachPointers(el: HTMLElement): () => void {
     const wasTouch = touches.delete(e.pointerId);
     if (active === e.pointerId) {
       active = null;
+      finger(null);
       if (e.type === 'pointercancel') controller().cancel?.();
       else controller().up?.(point(e));
     }
@@ -374,8 +440,14 @@ function attachPointers(el: HTMLElement): () => void {
       gesture = null;
       // Toque corto con dos dedos: deshacer. Con tres: rehacer.
       if (e.type === 'pointerup' && !tap.moved && e.timeStamp - tap.t < 350) {
-        if (tap.fingers === 2) editor.undo();
-        else if (tap.fingers === 3) editor.redo();
+        const { canUndo, canRedo } = editor.state;
+        if (tap.fingers === 2) {
+          editor.undo();
+          if (canUndo) uiActions.toast('Deshecho');
+        } else if (tap.fingers === 3) {
+          editor.redo();
+          if (canRedo) uiActions.toast('Rehecho');
+        }
       }
     } else if (touches.size === 1) gesture = null;
   };

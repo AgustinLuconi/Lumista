@@ -35,6 +35,11 @@ export function BusyOverlay() {
             style={{ width: `${Math.round((busy.progress ?? 0) * 100)}%` }}
           />
         </div>
+        {busy.onCancel && (
+          <Button className="mt-4 min-h-11" onClick={busy.onCancel}>
+            Cancelar
+          </Button>
+        )}
       </div>
     </div>
   );

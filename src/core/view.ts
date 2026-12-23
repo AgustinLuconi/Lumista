@@ -9,9 +9,11 @@ export interface ViewState {
   ty: number;
   vw: number;
   vh: number;
+  /** Se ve toda la imagen ajustada a la pantalla (al cambiar de tamaño se vuelve a ajustar). */
+  fitted: boolean;
 }
 
-export const useView = create<ViewState>(() => ({ z: 1, tx: 0, ty: 0, vw: 0, vh: 0 }));
+export const useView = create<ViewState>(() => ({ z: 1, tx: 0, ty: 0, vw: 0, vh: 0, fitted: true }));
 
 export const MIN_Z = 0.01;
 export const MAX_Z = 32;
@@ -33,8 +35,6 @@ export function keepVisible(v: ViewState, w: number, h: number): ViewState {
 }
 
 let size: [number, number] = [1, 1];
-/** true mientras la vista sigue "ajustada a la pantalla" (al cambiar de tamaño se vuelve a ajustar). */
-let fitted = true;
 
 export const view = {
   get state(): ViewState {
@@ -61,7 +61,7 @@ export const view = {
     const o = this.state;
     if (vw === o.vw && vh === o.vh) return;
     useView.setState({ vw, vh });
-    if (fitted) this.fit();
+    if (o.fitted) this.fit();
     else
       useView.setState(
         keepVisible({ ...o, tx: o.tx + (vw - o.vw) / 2, ty: o.ty + (vh - o.vh) / 2, vw, vh }, ...size),
@@ -71,8 +71,7 @@ export const view = {
     const { vw, vh } = this.state;
     if (!vw || !vh) return;
     const z = fitScale(size[0], size[1], vw, vh);
-    useView.setState({ z, tx: (vw - size[0] * z) / 2, ty: (vh - size[1] * z) / 2 });
-    fitted = true;
+    useView.setState({ z, tx: (vw - size[0] * z) / 2, ty: (vh - size[1] * z) / 2, fitted: true });
   },
   /** Cambia el zoom dejando fijo un punto de la pantalla. */
   zoomAt(z: number, sx = useView.getState().vw / 2, sy = useView.getState().vh / 2): void {
@@ -83,13 +82,11 @@ export const view = {
     const o = this.state;
     const k = clamp(z, MIN_Z, MAX_Z);
     const [dx, dy] = this.toDoc(sx, sy);
-    fitted = false;
-    useView.setState(keepVisible({ ...o, z: k, tx: nx - dx * k, ty: ny - dy * k }, ...size));
+    useView.setState(keepVisible({ ...o, fitted: false, z: k, tx: nx - dx * k, ty: ny - dy * k }, ...size));
   },
   pan(dx: number, dy: number): void {
     const o = this.state;
-    fitted = false;
-    useView.setState(keepVisible({ ...o, tx: o.tx + dx, ty: o.ty + dy }, ...size));
+    useView.setState(keepVisible({ ...o, fitted: false, tx: o.tx + dx, ty: o.ty + dy }, ...size));
   },
   zoomIn(): void {
     this.zoomAt(nextStop(this.state.z, 1));

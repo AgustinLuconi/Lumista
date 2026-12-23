@@ -39,6 +39,8 @@ export interface EditorState {
   editMask: boolean;
   /** Aumenta con cada cambio del documento, también de píxeles. */
   rev: number;
+  /** Aumenta al copiar: con más de 0 hay algo para pegar. */
+  clip: number;
   canUndo: boolean;
   canRedo: boolean;
   /** Posición provisoria mientras se mueve o escala. */
@@ -53,6 +55,7 @@ export const useEditor = create<EditorState>(() => ({
   activeId: null,
   editMask: false,
   rev: 0,
+  clip: 0,
   canUndo: false,
   canRedo: false,
   preview: null,
@@ -505,16 +508,42 @@ export const editor = {
 
   /** Agrega una máscara: desde la selección si hay, o toda visible. */
   addMask(id = get().activeId, hide = false): void {
-    if (!id) return;
-    this.settle();
-    const l = tree.find(this.doc.layers, id);
-    if (!l || l.mask) return;
+    const l = id ? tree.find(this.doc.layers, id) : null;
     const { sel } = get();
-    const mask: LayerMask = sel
-      ? maskFromSelection(sel)
-      : { bmp: new Bitmap([1, 1]), x: 0, y: 0, outside: hide ? 0 : 1, enabled: true };
-    if (!sel && !hide) fillMask(mask.bmp, rect(0, 0, 1, 1));
-    this.commit('Agregar máscara', {
+    if (!l) return;
+    if (sel) return this.maskWith(l.id, sel, 'Agregar máscara');
+    if (l.mask) return;
+    this.settle();
+    const mask: LayerMask = { bmp: new Bitmap([1, 1]), x: 0, y: 0, outside: hide ? 0 : 1, enabled: true };
+    if (!hide) fillMask(mask.bmp, rect(0, 0, 1, 1));
+    this.updateMask(l.id, mask, 'Agregar máscara');
+  },
+
+  /** Deja visible solo lo que está en la selección. Si ya había máscara, se queda con lo que muestran las dos. */
+  maskWith(id: string, sel: Selection, label: string): void {
+    this.settle();
+    const old = tree.find(this.doc.layers, id)?.mask;
+    const mask = maskFromSelection(sel);
+    if (old) {
+      const r = rect(mask.x, mask.y, mask.bmp.w, mask.bmp.h);
+      const keep = ctx2d(createCanvas(r.w, r.h), true);
+      if (old.outside) {
+        keep.fillStyle = '#fff';
+        keep.fillRect(0, 0, r.w, r.h);
+        keep.clearRect(old.x - r.x, old.y - r.y, old.bmp.w, old.bmp.h);
+      }
+      keep.drawImage(old.bmp.canvas, old.x - r.x, old.y - r.y);
+      const g = mask.bmp.ctx;
+      g.globalCompositeOperation = 'destination-in';
+      g.drawImage(keep.canvas, 0, 0);
+      g.globalCompositeOperation = 'source-over';
+    }
+    this.updateMask(id, mask, label);
+  },
+
+  /** Pone una máscara y pasa a editarla. */
+  updateMask(id: string, mask: LayerMask, label: string): void {
+    this.commit(label, {
       doc: { ...this.doc, layers: tree.replace(this.doc.layers, id, (x) => ({ ...x, mask })) },
       sel: null,
       activeId: id,
@@ -567,6 +596,7 @@ export const editor = {
     const c = this.grab(merged);
     if (!c) return false;
     clipboard = c;
+    useEditor.setState((s) => ({ clip: s.clip + 1 }));
     return true;
   },
 
@@ -686,8 +716,10 @@ export const editor = {
     this.updateLayer(l.id, { bmp: this.cutBitmap(l) } as Partial<Layer>, 'Borrar selección');
   },
 
-  cut(): void {
-    if (this.copy()) this.deleteSelected();
+  cut(): boolean {
+    const ok = this.copy();
+    if (ok) this.deleteSelected();
+    return ok;
   },
 
   // ---------- documento ----------

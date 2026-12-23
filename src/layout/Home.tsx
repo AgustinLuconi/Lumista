@@ -183,7 +183,7 @@ export function Home() {
     <main className="overflow-y-auto bg-[#0b0d10] [grid-area:stage]" data-home>
       <div className="mx-auto max-w-5xl px-5 py-10 max-md:py-6">
         <section className="flex items-center gap-8 rounded-2xl bg-[linear-gradient(120deg,#2b5cff,#1f9bff_55%,#22e0c8)] p-8 text-white max-md:gap-4 max-md:p-5">
-          <img src={assetUrl('logo.svg')} alt="" className="size-28 drop-shadow-xl max-md:size-16" />
+          <img src={assetUrl('logo.svg')} alt="" className="size-28 flex-none drop-shadow-xl max-md:hidden" />
           <div className="grid gap-4">
             <h1 className="m-0 font-display text-[34px] leading-[1.05] font-bold max-md:text-[24px]">
               Editá tus fotos sin pagar ni subirlas

@@ -1,6 +1,5 @@
 import { rgbOrToast } from './pick';
 import { useEditor } from '@/core/editor';
-import * as tree from '@/core/tree';
 import { createBrushTool } from '../brush-tool';
 import { BrushSliders, Chip, ColorPick, Sep } from '../options';
 import { rememberColor, setFg, useTools } from '../state';
@@ -22,9 +21,7 @@ function MaskChips() {
 }
 
 function BrushOptions() {
-  const mask = useEditor(
-    (s) => s.editMask || (s.doc ? tree.find(s.doc.layers, s.activeId)?.type === 'adjust' : false),
-  );
+  const mask = useEditor((s) => s.editMask);
   return (
     <>
       {mask && (

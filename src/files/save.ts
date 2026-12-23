@@ -39,5 +39,6 @@ export async function saveFile(data: Blob, filename: string): Promise<boolean> {
     a.remove();
     URL.revokeObjectURL(a.href);
   }, 5000);
+  uiActions.toast(`Descargado: ${filename}`, 'ok');
   return true;
 }

@@ -7,7 +7,7 @@ import type { IconName } from '@/ui/icons';
 import { Chip, OptButton, OptSlider, Sep } from '../options';
 import type { ToolDef } from '../types';
 import { controller, useSelect, type Shape } from './controller';
-import { selectSubject } from './subject';
+import { removeBackground, selectSubject } from './subject';
 
 const SHAPES: [Shape, string, IconName][] = [
   ['rect', 'Rectángulo', 'selRect'],
@@ -15,11 +15,11 @@ const SHAPES: [Shape, string, IconName][] = [
   ['lasso', 'Lazo', 'lasso'],
   ['wand', 'Varita', 'wand'],
 ];
-const MODES: [SelectMode, string, IconName][] = [
-  ['new', 'Selección nueva', 'modeNew'],
-  ['add', 'Sumar a la selección', 'modeAdd'],
-  ['subtract', 'Restar de la selección', 'modeSub'],
-  ['intersect', 'Quedarse con lo que coincide', 'modeInt'],
+const MODES: [SelectMode, string, IconName, string][] = [
+  ['new', 'Selección nueva', 'modeNew', 'Nueva'],
+  ['add', 'Sumar a la selección', 'modeAdd', 'Sumar'],
+  ['subtract', 'Restar de la selección', 'modeSub', 'Restar'],
+  ['intersect', 'Quedarse con lo que coincide', 'modeInt', 'Coincidir'],
 ];
 
 export const invertSel = () => {
@@ -82,25 +82,30 @@ function Options() {
           key={id}
           icon={icon}
           label={label}
+          caption={label}
           pressed={s.shape === id}
           onClick={() => useSelect.setState({ shape: id })}
-        >
-          <span className="max-lg:hidden">{label}</span>
-        </OptButton>
+        ></OptButton>
       ))}
       <OptButton
         icon="subject"
         label="Seleccionar el sujeto con IA"
         onClick={() => void selectSubject((sel) => combine(editor.state.sel, sel, useSelect.getState().mode))}
-      >
-        Sujeto
-      </OptButton>
+        caption="Sujeto"
+      />
+      <OptButton
+        icon="cutout"
+        label="Quitar el fondo con IA"
+        caption="Quitar fondo"
+        onClick={() => void removeBackground()}
+      />
       <Sep />
-      {MODES.map(([id, label, icon]) => (
+      {MODES.map(([id, label, icon, caption]) => (
         <OptButton
           key={id}
           icon={icon}
           label={label}
+          caption={caption}
           pressed={s.mode === id}
           onClick={() => useSelect.setState({ mode: id })}
         />

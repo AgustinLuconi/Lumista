@@ -8,7 +8,7 @@ import { assetUrl, MODELS_AS_BASE64, modelUrl } from '@/core/assets';
 import { createCanvas, ctx2d } from '@/core/util';
 import type { EraseRequest, EraseResult, FromEraser, ToEraser } from '@/workers/inpaint-ai.worker';
 import type { InpaintWorkerMessage } from '@/workers/inpaint.worker';
-import { UserFacingError } from './errors';
+import { abortError, isAbort, UserFacingError } from './errors';
 import { growFor, planCrop, planRegions, transparency } from './inpaint-regions';
 import {
   cropMask,
@@ -47,6 +47,7 @@ export const inpaintStats = {
 function runInWorker(
   payload: InpaintInput,
   onProgress?: (f: number) => void,
+  signal?: AbortSignal,
 ): Promise<Uint8ClampedArray | null> {
   return new Promise((resolve, reject) => {
     let w: Worker;
@@ -56,6 +57,7 @@ function runInWorker(
       resolve(null);
       return;
     }
+    signal?.addEventListener('abort', () => (w.terminate(), reject(abortError())), { once: true });
     let started = false;
     w.onmessage = (e: MessageEvent<InpaintWorkerMessage>) => {
       const msg = e.data;
@@ -84,7 +86,7 @@ async function patchMatchInto(
   out: HTMLCanvasElement,
   mask: Uint8Array,
   box: Box,
-  { onProgress }: AIProgress,
+  { onProgress, signal }: AIProgress,
 ): Promise<void> {
   const W = out.width;
   const H = out.height;
@@ -117,7 +119,7 @@ async function patchMatchInto(
 
   let result: Uint8ClampedArray;
   try {
-    const fromWorker = await runInWorker(payload, onProgress);
+    const fromWorker = await runInWorker(payload, onProgress, signal);
     // Plan B: mismo algoritmo en el hilo principal, cediendo el control entre pasos.
     result =
       fromWorker ??
@@ -126,6 +128,7 @@ async function patchMatchInto(
         pause: () => new Promise((res) => setTimeout(res, 0)),
       }));
   } catch (e) {
+    if (isAbort(e)) throw e;
     const msg = e instanceof Error ? e.message : String(e);
     // "No hay suficiente imagen alrededor…" se puede mostrar tal cual; el resto, con un mensaje genérico.
     throw msg.startsWith('No hay') ? new UserFacingError(msg, { cause: e }) : e;
@@ -161,6 +164,7 @@ export const isInpaintReady = (): boolean => ready;
 function runEraser(
   req: EraseRequest,
   onProgress: (fraction: number, label: string) => void,
+  signal?: AbortSignal,
 ): Promise<EraseResult> {
   return new Promise((resolve, reject) => {
     eraser ??= new Worker(new URL('../../workers/inpaint-ai.worker.ts', import.meta.url), { type: 'module' });
@@ -169,15 +173,18 @@ function runEraser(
     const finish = () => {
       w.removeEventListener('message', onMessage);
       w.removeEventListener('error', onError);
+      signal?.removeEventListener('abort', onAbort);
     };
     // Tras una falla (por ejemplo, sin memoria) el worker se descarta: el próximo intento empieza limpio.
-    const fail = (message: string) => {
+    const fail = (message: string | DOMException) => {
       finish();
       w.terminate();
       if (eraser === w) eraser = null;
       ready = false;
-      reject(new Error(message));
+      reject(typeof message === 'string' ? new Error(message) : message);
     };
+    const onAbort = () => fail(abortError());
+    signal?.addEventListener('abort', onAbort, { once: true });
     const onMessage = (e: MessageEvent<FromEraser>) => {
       const m = e.data;
       if (m.id !== id) return;
@@ -209,7 +216,7 @@ function maskIn(mask: Uint8Array, W: number, crop: { x: number; y: number; w: nu
 async function eraseWithAI(
   out: HTMLCanvasElement,
   mask0: Uint8Array,
-  { onProgress }: AIProgress,
+  { onProgress, signal }: AIProgress,
 ): Promise<boolean> {
   const W = out.width;
   const H = out.height;
@@ -219,6 +226,7 @@ async function eraseWithAI(
   inpaintStats.regions = boxes.length;
   inpaintStats.modelMs = inpaintStats.detailMs = 0;
   for (const [i, b] of boxes.entries()) {
+    signal?.throwIfAborted();
     const crop = planCrop(b, W, H);
     let own: Uint8Array = maskIn(mask, W, crop, b);
     let others: Uint8Array | null = cropMask(mask, W, crop);
@@ -273,6 +281,7 @@ async function eraseWithAI(
         area,
       },
       part,
+      signal,
     );
     const c = createCanvas(area.w, area.h);
     ctx2d(c).putImageData(new ImageData(r.patch, area.w, area.h), 0, 0);
@@ -316,6 +325,7 @@ export async function inpaint(
         return out;
       }
     } catch (e) {
+      if (isAbort(e)) throw e;
       console.warn('[borrar] sin el modelo de IA, sigo con el método sin descarga.', e);
       opts.onFallback?.();
     }

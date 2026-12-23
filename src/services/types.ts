@@ -45,6 +45,8 @@ export interface ProjectStore {
 
 export interface AIProgress {
   onProgress?: (fraction: number, label?: string) => void;
+  /** Para cancelar: la promesa se rechaza con un AbortError. */
+  signal?: AbortSignal;
 }
 export type ImageInput = HTMLCanvasElement | HTMLImageElement;
 
