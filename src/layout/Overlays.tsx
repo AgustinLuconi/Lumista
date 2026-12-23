@@ -7,7 +7,7 @@ export function Toasts() {
   return (
     <div
       role="status"
-      className="pointer-events-none fixed bottom-6 left-1/2 z-50 grid w-max max-w-[calc(100vw-24px)] -translate-x-1/2 gap-2 max-md:top-16 max-md:bottom-auto"
+      className="pointer-events-none fixed bottom-6 left-1/2 z-50 grid w-max max-w-[calc(100vw-24px)] -translate-x-1/2 gap-2 phone:top-16 phone:bottom-auto"
     >
       {toasts.map((t) => (
         <div
@@ -58,17 +58,17 @@ export function DialogHost() {
     <dialog
       ref={ref}
       onClose={() => uiActions.closeDialog()}
-      className="m-auto max-h-[calc(100dvh-40px)] w-[min(560px,calc(100vw-24px))] rounded-2xl border border-line bg-panel p-0 text-ink backdrop:bg-black/60"
+      className="m-auto max-h-[calc(100dvh-16px)] flex-col open:flex w-[min(560px,calc(100vw-24px))] rounded-2xl border border-line bg-panel p-0 text-ink backdrop:bg-black/60"
     >
       {dialog && (
         <>
-          <div className="flex items-center justify-between px-4.5 pt-4 pb-1.5">
+          <div className="flex flex-none items-center justify-between px-4.5 pt-4 pb-1.5">
             <h2 className="m-0 font-display text-[19px] font-bold">{dialog.title}</h2>
             <IconButton icon="close" label="Cerrar" onClick={() => uiActions.closeDialog()} />
           </div>
-          <div className="overflow-auto px-4.5 pt-2 pb-4.5">{dialog.body}</div>
+          <div className="min-h-0 overflow-auto px-4.5 pt-2 pb-4.5">{dialog.body}</div>
           {dialog.actions.length > 0 && (
-            <div className="flex justify-end gap-2 border-t border-line px-4.5 pt-3 pb-4">
+            <div className="flex flex-none justify-end gap-2 border-t border-line px-4.5 pt-3 pb-4">
               {dialog.actions.map((a) => (
                 <Button
                   key={a.label}

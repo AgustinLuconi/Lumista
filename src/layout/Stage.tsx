@@ -241,7 +241,7 @@ function ZoomPill() {
       data-over-stage
       aria-label="Ver toda la imagen"
       onClick={() => view.fit()}
-      className="absolute top-2.5 right-2.5 flex h-10 items-center gap-1.5 rounded-full border border-line bg-panel/95 px-3 text-[13px] font-semibold tabular-nums md:hidden"
+      className="absolute top-2.5 right-2.5 flex h-10 items-center gap-1.5 rounded-full border border-line bg-panel/95 px-3 text-[13px] font-semibold tabular-nums wide:hidden"
     >
       <Icon name="fit" className="size-4" />
       {Math.round(z * 100)}%

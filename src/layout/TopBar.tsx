@@ -128,7 +128,7 @@ export function TopBar() {
           <ProjectName name={doc.name} />
           <IconButton icon="undo" label="Deshacer" disabled={!canUndo} onClick={() => editor.undo()} />
           <IconButton icon="redo" label="Rehacer" disabled={!canRedo} onClick={() => editor.redo()} />
-          <span className="flex items-center max-md:hidden">
+          <span className="flex items-center phone:hidden">
             <IconButton icon="zoomOut" label="Alejar" onClick={() => view.zoomOut()} />
             <button
               type="button"
@@ -142,7 +142,7 @@ export function TopBar() {
           </span>
           <InstallButton />
           <Button primary icon="download" onClick={openExport} title="Exportar">
-            <span className="max-md:hidden">Exportar</span>
+            <span className="phone:hidden">Exportar</span>
           </Button>
         </>
       ) : (

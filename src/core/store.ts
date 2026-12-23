@@ -35,7 +35,7 @@ interface UIState {
   /** Hoja abierta en el celular (null = ninguna). */
   sheet: PanelId | null;
   /** Pestaña de abajo en la compu. */
-  tab: 'layers' | 'history';
+  tab: PanelId;
   /** Ocultar los paneles para ver solo la imagen. */
   clean: boolean;
   busy: BusyState | null;
@@ -52,7 +52,11 @@ export const useUI = create<UIState>(() => ({
   dialog: null,
 }));
 
-export const isPhone = (): boolean => window.matchMedia('(max-width: 820px)').matches;
+/** Interfaz de celular: pantalla angosta, o muy baja (un celular acostado). Igual que phone: en los estilos. */
+export const PHONE = '(max-width: 820px), (max-height: 500px)';
+/** Compu con poca altura: los paneles van de a uno, en pestañas. */
+export const SHORT = '(max-height: 720px)';
+export const isPhone = (): boolean => window.matchMedia(PHONE).matches;
 
 let toastSeq = 0;
 let dialogSeq = 0;
@@ -69,7 +73,7 @@ export const uiActions = {
   /** Muestra un panel. En la compu los paneles están siempre a la vista: solo cambia de pestaña. */
   openPanel(id: PanelId) {
     if (isPhone()) useUI.setState({ sheet: id });
-    else if (id !== 'props') useUI.setState({ tab: id });
+    else if (id !== 'props' || window.matchMedia(SHORT).matches) useUI.setState({ tab: id });
   },
   toggleSheet(id: PanelId) {
     useUI.setState((s) => ({ sheet: s.sheet === id ? null : id }));

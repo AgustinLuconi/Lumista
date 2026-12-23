@@ -83,11 +83,13 @@ export function AdjustEditor({ layer }: { layer: AdjustLayer }) {
       <div className="sticky top-0 z-10 -mx-3 mb-2 flex items-center gap-0.5 bg-panel px-3 py-1.5">
         <Button
           icon="plus"
-          className="min-h-10 !gap-1.5 !px-2.5 text-[13px]"
+          className="min-h-10 min-w-0 !flex-initial !gap-1.5 !px-2.5 text-[13px]"
           title="Agregar otro ajuste"
           onClick={() => setAdding(true)}
         >
-          Otro ajuste
+          <span className="truncate">
+            Otro<span className="phone:landscape:hidden"> ajuste</span>
+          </span>
         </Button>
         <span className="flex-1" />
         <HoldButton label="Ver sin el ajuste" onHold={before} />

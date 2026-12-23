@@ -25,19 +25,19 @@ export function ToolRail() {
       aria-pressed={sheet === id}
       data-sheet={id}
       onClick={() => uiActions.toggleSheet(id)}
-      className={cx(btn, 'h-14 w-15')}
+      className={cx(btn, 'h-14 w-15 phone:landscape:h-12')}
     >
       <Icon name={icon} />
       {label}
     </button>
   );
   return (
-    <nav className="flex min-h-0 border-line bg-rail [grid-area:rail] max-md:border-t md:flex-col md:border-r">
+    <nav className="flex min-h-0 border-line bg-rail [grid-area:rail] phone:border-t wide:flex-col wide:border-r">
       <div
         ref={nav}
         role="toolbar"
         aria-label="Herramientas"
-        className="strip flex gap-0.5 p-1 max-md:flex-1 md:flex-col md:items-center md:overflow-x-hidden md:overflow-y-auto"
+        className="strip flex gap-0.5 p-1 phone:flex-1 wide:flex-col wide:items-center wide:overflow-x-hidden wide:overflow-y-auto"
       >
         {TOOLS.map((t) => (
           <button
@@ -47,14 +47,14 @@ export function ToolRail() {
             aria-pressed={tool === t.id}
             title={`${t.label} (${t.key.toUpperCase()})`}
             onClick={() => selectTool(t.id)}
-            className={cx(btn, 'h-14 w-[62px] text-center md:w-[66px]')}
+            className={cx(btn, 'h-14 w-[62px] text-center phone:landscape:h-12 wide:w-[66px]')}
           >
             <Icon name={t.icon} />
             {t.label}
           </button>
         ))}
       </div>
-      <div className="flex flex-none border-l border-line p-1 md:hidden">
+      <div className="flex flex-none border-l border-line p-1 wide:hidden">
         {panel('props', 'Ajustes', 'adjust')}
         {panel('layers', 'Capas', 'layers')}
       </div>

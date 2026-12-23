@@ -73,7 +73,7 @@ function Menu({ id, focus, close }: { id: string; focus?: 'rename'; close: () =>
           </Button>
         )}
       </form>
-      <div className="grid grid-cols-2 gap-1 max-md:grid-cols-1">
+      <div className="grid grid-cols-2 gap-1 phone:grid-cols-1">
         {items.map(
           (i) =>
             i && (

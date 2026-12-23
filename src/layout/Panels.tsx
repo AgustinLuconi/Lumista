@@ -1,20 +1,22 @@
 import { useEffect, useState } from 'react';
 import { useEditor } from '@/core/editor';
-import { isPhone, uiActions, useUI, type PanelId } from '@/core/store';
+import { PHONE, SHORT, uiActions, useUI, type PanelId } from '@/core/store';
 import * as tree from '@/core/tree';
 import { HistoryPanel } from '@/panels/HistoryPanel';
 import { LayersPanel } from '@/panels/LayersPanel';
 import { PropsPanel } from '@/panels/PropsPanel';
+import { cx } from '@/ui/cx';
 import { IconButton } from '@/ui/kit';
 
-function usePhone(): boolean {
-  const [v, set] = useState(isPhone);
+function useMedia(query: string): boolean {
+  const [v, set] = useState(() => window.matchMedia(query).matches);
   useEffect(() => {
-    const m = window.matchMedia('(max-width: 820px)');
+    const m = window.matchMedia(query);
     const f = () => set(m.matches);
+    f();
     m.addEventListener('change', f);
     return () => m.removeEventListener('change', f);
-  }, []);
+  }, [query]);
   return v;
 }
 
@@ -29,8 +31,10 @@ const TITLES = { layers: 'Capas', props: 'Ajustes', history: 'Historial' };
 
 export function Panels() {
   const { sheet, tab } = useUI();
-  const phone = usePhone();
+  const phone = useMedia(PHONE);
+  const short = useMedia(SHORT);
   const title = useTitle(sheet);
+  const props = useTitle('props');
   if (phone) {
     if (!sheet) return null;
     return (
@@ -49,24 +53,34 @@ export function Panels() {
       </aside>
     );
   }
+  // Con altura de sobra se ven los ajustes y las capas a la vez; si no, de a uno.
+  const tabs: PanelId[] = short ? ['props', 'layers', 'history'] : ['layers', 'history'];
+  const current = tabs.includes(tab) ? tab : 'layers';
   return (
-    <aside className="grid min-h-0 grid-rows-[minmax(0,1.15fr)_40px_minmax(0,1fr)] border-l border-line bg-panel [grid-area:panel]">
-      <PropsPanel />
+    <aside
+      className={cx(
+        'grid min-h-0 border-l border-line bg-panel [grid-area:panel]',
+        short ? 'grid-rows-[40px_minmax(0,1fr)]' : 'grid-rows-[minmax(0,1.15fr)_40px_minmax(0,1fr)]',
+      )}
+    >
+      {!short && <PropsPanel />}
       <div role="tablist" className="flex border-y border-line bg-rail">
-        {(['layers', 'history'] as const).map((id) => (
+        {tabs.map((id) => (
           <button
             key={id}
             type="button"
             role="tab"
-            aria-selected={tab === id}
+            aria-selected={current === id}
             onClick={() => useUI.setState({ tab: id })}
             className="flex-1 text-[13px] font-semibold text-muted aria-selected:border-b-2 aria-selected:border-accent aria-selected:text-ink"
           >
-            {TITLES[id]}
+            {id === 'props' ? props : TITLES[id]}
           </button>
         ))}
       </div>
-      <div className="min-h-0">{tab === 'layers' ? <LayersPanel /> : <HistoryPanel />}</div>
+      <div className="min-h-0">
+        {current === 'props' ? <PropsPanel /> : current === 'layers' ? <LayersPanel /> : <HistoryPanel />}
+      </div>
     </aside>
   );
 }

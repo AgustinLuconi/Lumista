@@ -277,7 +277,7 @@ function Export({ doc, close }: { doc: Doc; close: () => void }) {
     <div className="flex max-h-[calc(100dvh-128px)] flex-col" data-export>
       <div className="-mx-4.5 grid min-h-0 gap-4 overflow-y-auto px-4.5 pb-1">
         <div className="flex items-center gap-3">
-          <div className="checker grid size-28 flex-none place-items-center overflow-hidden rounded-lg border border-line">
+          <div className="checker grid size-28 flex-none phone:landscape:size-16 place-items-center overflow-hidden rounded-lg border border-line">
             {preview.url && (
               <img src={preview.url} alt="Vista previa" className="max-h-full max-w-full object-contain" />
             )}
@@ -379,7 +379,7 @@ const Foot = ({
     icon={icon}
     primary={primary}
     onClick={onClick}
-    className={cx('h-11 max-md:flex-1', primary && 'max-md:basis-full')}
+    className={cx('h-11 phone:flex-1', primary && 'phone:basis-full phone:landscape:basis-0')}
   >
     {children}
   </Button>

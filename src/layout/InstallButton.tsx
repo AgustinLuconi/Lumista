@@ -7,7 +7,7 @@ export function InstallButton() {
   if (!prompt) return null;
   return (
     <Button ghost icon="download" title="Instalar Lumista como app" onClick={() => void promptInstall()}>
-      <span className="max-md:hidden">Instalar</span>
+      <span className="phone:hidden">Instalar</span>
     </Button>
   );
 }

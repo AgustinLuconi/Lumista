@@ -66,7 +66,7 @@ export function TextPanel({ layer }: { layer: TextLayer }) {
           <i>C</i>
         </Button>
       </div>
-      <div className="grid grid-cols-2 items-end gap-2">
+      <div className="flex flex-wrap items-end gap-2 [&>*]:min-w-[132px] [&>*]:flex-1">
         <ColorField
           label="Color"
           value={t.color}

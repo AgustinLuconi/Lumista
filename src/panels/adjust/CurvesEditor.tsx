@@ -151,7 +151,7 @@ export function CurvesEditor({
         data-curve
         role="application"
         aria-label="Curva: tocá para agregar un punto y arrastralo"
-        className="relative h-[200px] max-md:h-[168px] cursor-crosshair touch-none overflow-hidden rounded-[10px] border border-line bg-bg select-none"
+        className="relative h-[200px] phone:h-[168px] cursor-crosshair touch-none overflow-hidden rounded-[10px] border border-line bg-bg select-none"
         onPointerDown={down}
         onPointerMove={move}
         onPointerUp={up}

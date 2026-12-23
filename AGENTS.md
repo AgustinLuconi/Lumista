@@ -47,4 +47,6 @@ e2e/          Playwright (helpers.ts: openApp, tool, drag, pixel, info)
 
 `npm run check` (tipos, lint, formato, unitarios) · `npm run test:e2e` · `npm run build` · `npm run build:claude` (versión para ver dentro de Claude). Con un Chrome propio: `CHROME_PATH=/ruta/chrome npm run test:e2e`.
 
+La interfaz de celular (`phone:`) se usa en pantallas angostas o muy bajas y la de compu (`wide:`) en el resto; `e2e/tamanos.spec.ts` revisa 13 tamaños.
+
 Pruebas opcionales: `TOUR=1` (capturas de cada pantalla), `PERF=1` (fotos grandes) y `MONKEY=1` (uso al azar; `MONKEY_SEED` cambia la corrida).
