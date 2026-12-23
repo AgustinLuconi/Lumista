@@ -105,6 +105,15 @@ const PATHS = {
   cut: '<circle cx="6" cy="6.5" r="2.5"/><circle cx="6" cy="17.5" r="2.5"/><path d="M8 8l12 9M8 16l12-9"/>',
   layerNew: '<path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 13 7 3.9M18 14v7M14.5 17.5h7"/>',
   home: '<path d="m4 11 8-7 8 7v8a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1Z"/>',
+  compare:
+    '<rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="M12 2.5v19"/><path d="M12 5h6.5a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H12Z" fill="currentColor" fill-opacity=".4"/>',
+  sharpen: '<path d="M12 4 21 19.5H3Z"/><path d="M12 4v15.5H3Z" fill="currentColor" fill-opacity=".4"/>',
+  denoise:
+    '<path d="M5 5h.01M9.5 6.5h.01M5.5 10h.01M4.5 15h.01M8.5 13.5h.01M6 19h.01M10 18h.01M10.5 10h.01" stroke-width="2.4"/><path d="M14 4v16M14 6h6M14 12h6M14 18h6"/>',
+  grain:
+    '<rect x="3.5" y="3.5" width="17" height="17" rx="2"/><path d="M8 8h.01M12 7.5h.01M16 9h.01M9.5 11.5h.01M14 12.5h.01M7.5 15h.01M12 16h.01M16.5 16h.01" stroke-width="2.2"/>',
+  pixelate:
+    '<rect x="3.5" y="3.5" width="17" height="17" rx="1"/><path d="M3.5 9.2h5.7V3.5M14.8 3.5v5.7h5.7M9.2 9.2h5.6v5.6H9.2ZM3.5 14.8h5.7v5.7M20.5 14.8h-5.7v5.7" fill="currentColor" fill-opacity=".3"/>',
   help: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 0 1 4.9.7c0 1.7-2.4 2.1-2.4 3.8M12 17h.01"/>',
 } as const;
 
