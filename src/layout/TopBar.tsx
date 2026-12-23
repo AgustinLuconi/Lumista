@@ -14,7 +14,7 @@ import { openImageSize } from './dialogs/SizeDialog';
 import { InstallButton } from './InstallButton';
 
 const SAVE_TEXT = {
-  saved: 'Guardado en este equipo',
+  saved: 'Guardado',
   pending: 'Guardando…',
   saving: 'Guardando…',
   error: 'Sin guardar',

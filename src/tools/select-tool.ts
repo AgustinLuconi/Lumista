@@ -1,4 +1,5 @@
 import { editor } from '@/core/editor';
+import { uiActions } from '@/core/store';
 import { toolById } from './registry';
 import { useTools } from './state';
 
@@ -13,6 +14,7 @@ export function selectTool(id: string): void {
 // El cambio puede venir de cualquier lado (cuentagotas, atajos): activar y desactivar pasa acá, una sola vez.
 useTools.subscribe((s, p) => {
   if (s.tool === p.tool) return;
+  uiActions.clearHints();
   toolById(p.tool).controller.deactivate?.();
   if (editor.hasDoc) toolById(s.tool).controller.activate?.();
 });

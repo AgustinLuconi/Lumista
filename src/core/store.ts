@@ -83,6 +83,10 @@ export const uiActions = {
       kind === 'err' ? 6000 : 3200,
     );
   },
+  /** Saca las indicaciones comunes (no los errores): al cambiar de herramienta ya no sirven. */
+  clearHints() {
+    useUI.setState((s) => (s.toasts.length ? { toasts: s.toasts.filter((t) => t.kind) } : {}));
+  },
   /** Abre un diálogo. Devuelve una función para cerrarlo. */
   dialog(title: string, body: ReactNode, actions: DialogAction[] = []): () => void {
     const id = ++dialogSeq;

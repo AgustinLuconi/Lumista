@@ -25,7 +25,7 @@ export function ToolRail() {
       aria-pressed={sheet === id}
       data-sheet={id}
       onClick={() => uiActions.toggleSheet(id)}
-      className={cx(btn, 'h-14 w-16')}
+      className={cx(btn, 'h-14 w-15')}
     >
       <Icon name={icon} />
       {label}
@@ -47,7 +47,7 @@ export function ToolRail() {
             aria-pressed={tool === t.id}
             title={`${t.label} (${t.key.toUpperCase()})`}
             onClick={() => selectTool(t.id)}
-            className={cx(btn, 'h-14 w-[66px] text-center')}
+            className={cx(btn, 'h-14 w-[62px] text-center md:w-[66px]')}
           >
             <Icon name={t.icon} />
             {t.label}

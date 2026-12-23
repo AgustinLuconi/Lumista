@@ -57,7 +57,7 @@ export default defineConfig({
   resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
   worker: { format: 'es' },
   build: { target: 'es2022', sourcemap: true, chunkSizeWarningLimit: 1500 },
-  optimizeDeps: { exclude: ['onnxruntime-web'] },
+  optimizeDeps: { include: ['ag-psd', 'fflate'], exclude: ['onnxruntime-web'] },
   test: {
     environment: 'jsdom',
     globals: true,
