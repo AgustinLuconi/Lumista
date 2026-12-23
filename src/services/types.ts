@@ -38,9 +38,18 @@ export interface AIService {
   /** Máscara del sujeto (blanco = sujeto), del mismo tamaño que la imagen. */
   getMask(image: ImageInput, opts?: AIProgress): Promise<HTMLCanvasElement>;
   /** Rellena lo marcado en blanco en la máscara. */
-  inpaint(image: HTMLCanvasElement, mask: HTMLCanvasElement, opts?: AIProgress): Promise<HTMLCanvasElement>;
+  inpaint(
+    image: HTMLCanvasElement,
+    mask: HTMLCanvasElement,
+    /** `onFallback`: no se pudo cargar el modelo y se usó un método más simple. */
+    opts?: AIProgress & { onFallback?: () => void },
+  ): Promise<HTMLCanvasElement>;
   /** true si el modelo de buscar el sujeto ya está cargado. */
   isSegmentationReady(): boolean;
+  /** true si el modelo de borrar ya está cargado. */
+  isInpaintReady(): boolean;
+  /** Bytes que se descargan la primera vez que se borra algo. */
+  readonly inpaintDownload: number;
 }
 
 export interface Services {

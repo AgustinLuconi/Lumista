@@ -3,6 +3,7 @@ import {
   blurRGBAInPlace,
   boxBlur,
   boxMean,
+  cleanSubject,
   decodeBase64,
   downloadLabel,
   fitSize,
@@ -116,6 +117,26 @@ describe('refineMaskData', () => {
   it('agrandar suma superficie', () => {
     const m = square(20, 20, 5, 5, 15, 15);
     expect(count(refineMaskData(m, 20, 20, { expand: 3 }))).toBeGreaterThan(count(m));
+  });
+});
+
+describe('cleanSubject', () => {
+  it('deja el sujeto y saca la bruma, lo dudoso y los restos chicos', () => {
+    const m = square(60, 60, 10, 10, 40, 40);
+    for (let i = 0; i < m.length; i++) if (!m[i]) m[i] = 15; // bruma
+    m[25 * 60 + 40] = 130; // borde suave
+    m[25 * 60 + 41] = 90;
+    for (let x = 50; x < 54; x++) m[55 * 60 + x] = 255; // resto suelto
+    m[5 * 60 + 55] = 120; // dudoso, lejos
+    const r = cleanSubject(m, 60, 60, 3);
+    expect(r[25 * 60 + 25]).toBe(255);
+    expect(r[25 * 60 + 41]).toBeGreaterThan(20);
+    expect([r[0], r[55 * 60 + 51], r[5 * 60 + 55]]).toEqual([0, 0, 0]);
+  });
+  it('conserva a dos personas', () => {
+    const m = square(80, 40, 5, 5, 30, 35);
+    for (let y = 10; y < 25; y++) m.fill(255, y * 80 + 50, y * 80 + 65);
+    expect(cleanSubject(m, 80, 40, 3)[15 * 80 + 55]).toBe(255);
   });
 });
 

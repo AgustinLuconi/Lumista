@@ -243,6 +243,53 @@ export function boxBlur(a: ArrayLike<number>, w: number, h: number, r: number): 
   return f;
 }
 
+/**
+ * Limpia la máscara del sujeto: saca la bruma del borde y los restos sueltos o dudosos (un pedazo de bandera
+ * detrás de una persona). Se quedan la mancha principal y las que midan al menos `keep` de ella.
+ */
+export function cleanSubject(
+  gray: Uint8Array,
+  w: number,
+  h: number,
+  soft: number,
+  keep = 0.05,
+): Uint8Array<ArrayBuffer> {
+  const label = new Int32Array(w * h);
+  const areas = [0];
+  const stack: number[] = [];
+  for (let s = 0; s < label.length; s++) {
+    if (label[s] || gray[s]! < 128) continue;
+    const id = areas.length;
+    let n = 0;
+    label[s] = id;
+    stack.push(s);
+    const visit = (i: number) => {
+      if (label[i] || gray[i]! < 128) return;
+      label[i] = id;
+      stack.push(i);
+    };
+    while (stack.length) {
+      const i = stack.pop()!;
+      const x = i % w;
+      n++;
+      if (x > 0) visit(i - 1);
+      if (x < w - 1) visit(i + 1);
+      if (i >= w) visit(i - w);
+      if (i < w * (h - 1)) visit(i + w);
+    }
+    areas.push(n);
+  }
+  const min = keep * areas.reduce((a, b) => Math.max(a, b), 0);
+  const core = Uint8Array.from(label, (l) => (l && areas[l]! >= min ? 255 : 0));
+  // Lo semitransparente (pelo, borde suave) vale solo pegado a una mancha que se queda.
+  const near = growShrink(core, w, h, soft);
+  return Uint8Array.from(gray, (v, i) => {
+    if (!near[i] || (label[i] && !core[i])) return 0;
+    const t = Math.max(0, Math.min(1, (v / 255 - 0.12) / 0.76));
+    return Math.round(t * t * (3 - 2 * t) * 255);
+  });
+}
+
 export interface RefineOptions {
   /** 0..1: lo que está por debajo pasa a transparente (limpia halos); 0 = sin cambio. */
   threshold?: number;

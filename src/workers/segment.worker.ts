@@ -4,21 +4,15 @@
 import * as ort from 'onnxruntime-web/wasm';
 import {
   MODEL_SIZE,
-  decodeBase64,
-  downloadLabel,
+  cleanSubject,
   guidedFilter,
   normalizePrediction,
   resizeGray,
   toTensorData,
 } from '@/lib/ai/mask';
+import { createSession, type ModelSource, type Progress } from './model';
 
-export interface SegmentRequest {
-  /** Carpeta absoluta de los .wasm de ONNX Runtime (termina en /). */
-  wasmPaths: string;
-  /** URL absoluta del modelo (.onnx o .onnx.b64.txt). */
-  modelUrl: string;
-  /** El modelo viene como texto base64. */
-  base64: boolean;
+export interface SegmentRequest extends ModelSource {
   /** Píxeles RGBA de la foto achicada a MODEL_SIZE × MODEL_SIZE. */
   input: Uint8ClampedArray<ArrayBuffer>;
   /** Foto RGBA (hasta 1024 px) para el filtro guiado; null = sin afinar. */
@@ -38,54 +32,12 @@ export type FromWorker =
   | ({ id: number; type: 'done' } & SegmentResult)
   | { id: number; type: 'error'; message: string };
 
-type Progress = (fraction: number, label: string) => void;
-
-const FALLBACK_SIZE = { onnx: 4_574_861, b64: 6_099_816 };
+const MODEL_BYTES = 4_574_861;
 let session: Promise<ort.InferenceSession> | null = null;
-
-/** Descarga el modelo informando el avance (0 → 0,75). */
-async function fetchModel(url: string, base64: boolean, onProgress: Progress): Promise<Uint8Array> {
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(`HTTP ${res.status} al cargar el modelo`);
-  const total = Number(res.headers.get('content-length')) || FALLBACK_SIZE[base64 ? 'b64' : 'onnx'];
-  const raw = new Uint8Array(total);
-  let buf = raw;
-  let got = 0;
-  const reader = res.body?.getReader();
-  if (!reader) buf = new Uint8Array(await res.arrayBuffer());
-  else
-    for (;;) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      if (got + value.length > buf.length) {
-        const bigger = new Uint8Array(Math.max(buf.length * 2, got + value.length));
-        bigger.set(buf.subarray(0, got));
-        buf = bigger;
-      }
-      buf.set(value, got);
-      got += value.length;
-      onProgress(Math.min(0.75, (got / total) * 0.75), downloadLabel(got, total));
-    }
-  const bytes = reader ? buf.subarray(0, got) : buf;
-  return base64 ? decodeBase64(new TextDecoder().decode(bytes)) : bytes;
-}
 
 function getSession(req: SegmentRequest, onProgress: Progress): Promise<ort.InferenceSession> {
   if (!session) {
-    session = (async () => {
-      onProgress(0.02, 'Preparando el motor de IA…');
-      // Sin crossOriginIsolation no hay hilos: un solo hilo y wasm desde la carpeta de la app.
-      ort.env.wasm.numThreads = 1;
-      ort.env.wasm.proxy = false;
-      ort.env.wasm.wasmPaths = req.wasmPaths;
-      ort.env.logLevel = 'error';
-      const model = await fetchModel(req.modelUrl, req.base64, onProgress);
-      onProgress(0.8, 'Iniciando el modelo…');
-      return ort.InferenceSession.create(model, {
-        executionProviders: ['wasm'],
-        graphOptimizationLevel: 'all',
-      });
-    })();
+    session = createSession(req, MODEL_BYTES, onProgress);
     session.catch(() => (session = null)); // si falla, se puede reintentar
   }
   return session;
@@ -104,7 +56,8 @@ export async function runSegment(req: SegmentRequest, onProgress: Progress): Pro
   onProgress(0.95, 'Recortando…');
   const { data, width, height, radius } = req.guide;
   const up = resizeGray(small, MODEL_SIZE, MODEL_SIZE, width, height);
-  return { mask: guidedFilter(up, data, width, height, radius), width, height };
+  const mask = guidedFilter(up, data, width, height, radius);
+  return { mask: cleanSubject(mask, width, height, radius * 2), width, height };
 }
 
 // Dentro de un worker atiende mensajes; importado desde el hilo principal no hace nada más.
