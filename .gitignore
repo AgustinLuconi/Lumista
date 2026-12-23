@@ -1,0 +1,9 @@
+node_modules/
+dist/
+dist-claude/
+public/ort/
+playwright-report/
+test-results/
+*.tsbuildinfo
+.DS_Store
+*.log
