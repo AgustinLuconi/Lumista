@@ -1,6 +1,6 @@
 // Proyectos guardados en el navegador con IndexedDB. Todo un guardado va en una sola transacción:
 // si el navegador se cierra en el medio, queda la versión anterior completa.
-import type { ProjectStore, ProjectSummary, StoredProject } from '../types';
+import { ProjectConflict, type ProjectStore, type ProjectSummary, type StoredProject } from '../types';
 
 const DB = 'lumista';
 type Row = ProjectSummary & { json: string; keys: string[] };
@@ -66,18 +66,48 @@ export class IndexedDBProjectStore implements ProjectStore {
     return { ...rest, images };
   }
 
-  async save(p: StoredProject, keep: ReadonlySet<string>): Promise<void> {
+  async save(p: StoredProject, keep: ReadonlySet<string>, base?: number | null): Promise<void> {
     const t = (await open()).transaction(['projects', 'images'], 'readwrite');
     const end = done(t);
     const rows = t.objectStore('projects');
     const imgs = t.objectStore('images');
     const old = await wait(rows.get(p.id) as IDBRequest<Row | undefined>);
+    if (base != null && old?.updatedAt !== base) {
+      t.abort();
+      await end.catch(() => {});
+      throw new ProjectConflict(old ? 'changed' : 'gone');
+    }
     const { images, ...rest } = p;
     for (const [k, b] of images) imgs.put(b, imageKey(p.id, k));
     const keys = [...new Set([...keep, ...images.keys()])];
     const now = new Set(keys);
     for (const k of old?.keys ?? []) if (!now.has(k)) imgs.delete(imageKey(p.id, k));
     rows.put({ ...rest, keys } satisfies Row);
+    await end;
+  }
+
+  async rename(id: string, name: string): Promise<void> {
+    const t = (await open()).transaction('projects', 'readwrite');
+    const end = done(t);
+    const rows = t.objectStore('projects');
+    const row = await wait(rows.get(id) as IDBRequest<Row | undefined>);
+    if (row) rows.put({ ...row, name } satisfies Row);
+    await end;
+  }
+
+  async duplicate(id: string, newId: string, name: string): Promise<void> {
+    const t = (await open()).transaction(['projects', 'images'], 'readwrite');
+    const end = done(t);
+    const rows = t.objectStore('projects');
+    const imgs = t.objectStore('images');
+    const row = await wait(rows.get(id) as IDBRequest<Row | undefined>);
+    if (row) {
+      for (const k of row.keys) {
+        const b = await wait(imgs.get(imageKey(id, k)) as IDBRequest<Blob | undefined>);
+        if (b) imgs.put(b, imageKey(newId, k));
+      }
+      rows.put({ ...row, id: newId, name, updatedAt: Date.now() } satisfies Row);
+    }
     await end;
   }
 

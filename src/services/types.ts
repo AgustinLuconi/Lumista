@@ -19,12 +19,27 @@ export interface StoredProject extends ProjectSummary {
   images: Map<string, Blob>;
 }
 
+/** Lo guardado no es la versión sobre la que se estaba trabajando. */
+export class ProjectConflict extends Error {
+  override name = 'ProjectConflict';
+  constructor(readonly reason: 'changed' | 'gone') {
+    super(`proyecto ${reason}`);
+  }
+}
+
 /** Dónde se guardan los proyectos. Local: IndexedDB. A futuro: base de datos en la nube con cuentas. */
 export interface ProjectStore {
   list(): Promise<ProjectSummary[]>;
   load(id: string): Promise<StoredProject | null>;
-  /** `keep`: claves de imágenes que ya estaban guardadas y siguen en uso; el resto se borra. */
-  save(p: StoredProject, keep: ReadonlySet<string>): Promise<void>;
+  /**
+   * `keep`: claves de imágenes que ya estaban guardadas y siguen en uso; el resto se borra.
+   * `base`: el `updatedAt` de la versión sobre la que se trabajó (null = proyecto nuevo). Si lo guardado es otro
+   * (se cambió o se borró desde otra pestaña), no se escribe nada y falla con ProjectConflict.
+   */
+  save(p: StoredProject, keep: ReadonlySet<string>, base?: number | null): Promise<void>;
+  /** Cambia el nombre sin tocar `updatedAt`. */
+  rename(id: string, name: string): Promise<void>;
+  duplicate(id: string, newId: string, name: string): Promise<void>;
   remove(id: string): Promise<void>;
 }
 

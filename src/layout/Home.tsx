@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import { assetUrl } from '@/core/assets';
 import { uiActions } from '@/core/store';
+import { uid } from '@/core/util';
 import { openProject } from '@/files/autosave';
 import { chooseFiles } from '@/files/open';
+import { userMessage } from '@/lib/ai/errors';
 import { services, type ProjectSummary } from '@/services';
-import { Button, IconButton } from '@/ui/kit';
+import { Icon, type IconName } from '@/ui/icons';
+import { Button, DialogFooter, IconButton } from '@/ui/kit';
 import { openNew } from './dialogs/NewDialog';
 
 const ago = (t: number): string => {
@@ -14,6 +17,52 @@ const ago = (t: number): string => {
   if (min > -1440) return f.format(Math.round(min / 60), 'hour');
   return f.format(Math.round(min / 1440), 'day');
 };
+
+function Rename({ p, done }: { p: ProjectSummary; done: (name: string | null) => void }) {
+  const [name, setName] = useState(p.name);
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        done(name.trim() || p.name);
+      }}
+    >
+      <input
+        aria-label="Nombre del proyecto"
+        value={name}
+        maxLength={120}
+        autoFocus
+        onFocus={(e) => e.target.select()}
+        onChange={(e) => setName(e.target.value)}
+        className="h-11 w-full rounded-lg border border-line bg-panel2 px-3 text-base"
+      />
+      <DialogFooter>
+        <Button onClick={() => done(null)}>Cancelar</Button>
+        <Button primary submit>
+          Cambiar nombre
+        </Button>
+      </DialogFooter>
+    </form>
+  );
+}
+
+function CardMenu({ items }: { items: readonly (readonly [IconName, string, () => void])[] }) {
+  return (
+    <div className="grid gap-0.5">
+      {items.map(([icon, label, fn]) => (
+        <button
+          key={label}
+          type="button"
+          onClick={fn}
+          className="flex min-h-12 items-center gap-3 rounded-lg px-3 text-left text-[15px] hover:bg-panel2"
+        >
+          <Icon name={icon} />
+          {label}
+        </button>
+      ))}
+    </div>
+  );
+}
 
 function Card({ p, reload }: { p: ProjectSummary; reload: () => void }) {
   const [url, setUrl] = useState<string>();
@@ -28,10 +77,10 @@ function Card({ p, reload }: { p: ProjectSummary; reload: () => void }) {
   const open = async () => {
     const busy = uiActions.busy('Abriendo proyecto…');
     try {
-      if (!(await openProject(p.id))) uiActions.toast('Ese proyecto ya no está', 'err');
+      if ((await openProject(p.id)) === false) uiActions.toast('Ese proyecto ya no está', 'err');
     } catch (e) {
       console.error(e);
-      uiActions.toast('No se pudo abrir el proyecto', 'err');
+      uiActions.toast(userMessage(e, 'No se pudo abrir el proyecto'), 'err');
     } finally {
       busy.done();
     }
@@ -49,11 +98,56 @@ function Card({ p, reload }: { p: ProjectSummary; reload: () => void }) {
           primary: true,
           onClick: async (c) => {
             c();
-            await services.projects.remove(p.id);
-            reload();
+            await change(() => services.projects.remove(p.id));
           },
         },
       ],
+    );
+  /** Cambia algo de lo guardado y actualiza la lista. */
+  const change = async (fn: () => Promise<void>) => {
+    try {
+      await fn();
+    } catch (e) {
+      console.error(e);
+      uiActions.toast(
+        (e as { name?: string }).name === 'QuotaExceededError'
+          ? 'No queda lugar en este navegador. Eliminá algún proyecto viejo.'
+          : 'No se pudo hacer el cambio',
+        'err',
+      );
+    }
+    reload();
+  };
+  const rename = () => {
+    let close = () => {};
+    close = uiActions.dialog(
+      'Cambiar nombre',
+      <Rename
+        p={p}
+        done={(name) => {
+          close();
+          if (name && name !== p.name) void change(() => services.projects.rename(p.id, name));
+        }}
+      />,
+    );
+  };
+  const menu = () =>
+    uiActions.dialog(
+      p.name,
+      <CardMenu
+        items={[
+          ['edit', 'Cambiar nombre', rename],
+          [
+            'duplicate',
+            'Duplicar',
+            () => {
+              uiActions.closeDialog();
+              void change(() => services.projects.duplicate(p.id, uid('d'), `${p.name} (copia)`));
+            },
+          ],
+          ['trash', 'Eliminar', remove],
+        ]}
+      />,
     );
   return (
     <li className="overflow-hidden rounded-xl border border-line bg-panel">
@@ -72,7 +166,7 @@ function Card({ p, reload }: { p: ProjectSummary; reload: () => void }) {
             {ago(p.updatedAt)} · {p.width} × {p.height}
           </span>
         </span>
-        <IconButton icon="trash" label={`Eliminar ${p.name}`} onClick={remove} />
+        <IconButton icon="more" label={`Opciones de ${p.name}`} onClick={menu} className="size-11" />
       </div>
     </li>
   );
@@ -97,7 +191,7 @@ export function Home() {
             <div className="flex flex-wrap gap-2">
               <button
                 type="button"
-                onClick={() => chooseFiles({ asNew: true })}
+                onClick={() => chooseFiles({ asNew: true, kind: 'photo' })}
                 className="min-h-12 rounded-xl bg-white px-6 text-[15px] font-bold text-[#0d2a66] hover:bg-white/90"
               >
                 Abrir una foto
@@ -108,6 +202,13 @@ export function Home() {
                 className="min-h-12 rounded-xl border border-white/70 px-5 text-[15px] font-semibold hover:bg-white/15"
               >
                 Imagen nueva
+              </button>
+              <button
+                type="button"
+                onClick={() => chooseFiles({ asNew: true, kind: 'any' })}
+                className="min-h-12 rounded-xl px-4 text-[15px] font-semibold hover:bg-white/15 max-md:px-1"
+              >
+                Abrir un PSD o proyecto
               </button>
             </div>
           </div>
@@ -123,16 +224,11 @@ export function Home() {
           </>
         )}
         {list?.length === 0 && (
-          <div className="mt-8 grid gap-3 text-[14px] text-muted">
+          <div className="mt-8 text-[14px] text-muted">
             <p className="m-0">
               También podés arrastrar o pegar una imagen acá. Se guarda sola en este equipo mientras la
               editás.
             </p>
-            <div>
-              <Button ghost icon="folder" onClick={() => chooseFiles({ asNew: true })}>
-                Abrir un PSD o un proyecto de Lumista
-              </Button>
-            </div>
           </div>
         )}
       </div>
