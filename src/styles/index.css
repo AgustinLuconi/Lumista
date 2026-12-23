@@ -127,7 +127,7 @@ nav > .strip::after {
 
 /* Escribiendo un texto en el celular, el teclado deja poco lugar: se esconden las barras. */
 @media (max-width: 820px), (max-height: 500px) {
-  [data-ready]:has([data-text-input]:focus) :is(nav, [data-options]) {
+  [data-writing] :is(nav, [data-options]) {
     /* Con display: none las tiras perderían su posición. */
     height: 0;
     min-height: 0;

@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { editor } from '@/core/editor';
 import type { TextLayer, TextProps } from '@/core/types';
 import { rememberColor } from '@/tools/state';
@@ -21,10 +22,19 @@ export const FONTS: readonly string[] = [
   'Righteous',
 ];
 
+let writingEnd: ReturnType<typeof setTimeout> | undefined;
+/** Marca que se está escribiendo (en el celular esconde las barras; ver index.css). */
+function writing(on: boolean, wait = 0): void {
+  clearTimeout(writingEnd);
+  if (on) document.body.dataset.writing = '';
+  else writingEnd = setTimeout(() => delete document.body.dataset.writing, wait);
+}
+
 export function TextPanel({ layer }: { layer: TextLayer }) {
   const t = layer.text;
   const set = (p: Partial<TextProps>, key?: string) => editor.setText(layer.id, { ...t, ...p }, key);
   const end = () => editor.endMerge();
+  useEffect(() => () => writing(false), []);
   return (
     <div className="grid gap-3 p-3" data-text-panel>
       <textarea
@@ -33,8 +43,11 @@ export function TextPanel({ layer }: { layer: TextLayer }) {
         value={t.text}
         rows={2}
         onChange={(e) => set({ text: e.target.value }, 'text')}
+        onFocus={() => writing(true)}
         onBlur={() => {
           end();
+          // Las barras vuelven recién cuando terminó el toque: si no, se corre lo que se está tocando.
+          writing(false, 350);
           // Un texto vacío no se ve ni se puede tocar: no queda como capa perdida.
           if (!t.text.trim()) editor.remove(layer.id);
         }}

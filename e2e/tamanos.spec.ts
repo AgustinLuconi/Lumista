@@ -102,6 +102,7 @@ for (const [name, width, height] of SIZES)
     await expect(page.locator('[data-text-input]')).toBeFocused();
     await page.waitForTimeout(150);
     await page.locator('[data-text-input]').blur();
+    await expect(page.locator('nav [data-tool="text"]')).toBeVisible();
     await check('texto');
     await sheet('layers');
     await check('capas');

@@ -10,7 +10,12 @@ import type { ToolDef, ToolPoint } from '../types';
 /** Pide enfocar el cuadro de texto del panel. */
 export const focusText = (): void => {
   uiActions.openPanel('props');
+  // Si en ese momento ya se tocó otra cosa, no se le saca el foco.
+  const stop = new AbortController();
+  window.addEventListener('pointerdown', () => stop.abort(), { capture: true, signal: stop.signal });
   setTimeout(() => {
+    if (stop.signal.aborted) return;
+    stop.abort();
     const el = document.querySelector<HTMLTextAreaElement>('[data-text-input]');
     el?.focus();
     el?.select();

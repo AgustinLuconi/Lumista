@@ -57,7 +57,8 @@ export function DialogHost() {
   return (
     <dialog
       ref={ref}
-      onClose={() => uiActions.closeDialog()}
+      // El aviso de cierre llega un momento después: si ya se abrió otro diálogo, no es para ese.
+      onClose={() => !ref.current?.open && uiActions.closeDialog()}
       className="m-auto max-h-[calc(100dvh-16px)] flex-col open:flex w-[min(560px,calc(100vw-24px))] rounded-2xl border border-line bg-panel p-0 text-ink backdrop:bg-black/60"
     >
       {dialog && (
