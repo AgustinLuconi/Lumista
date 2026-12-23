@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Lumista">
+  <defs>
+    <linearGradient id="lu-g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2b5cff"/>
+      <stop offset="0.55" stop-color="#1f9bff"/>
+      <stop offset="1" stop-color="#22e0c8"/>
+    </linearGradient>
+    <clipPath id="lu-c"><circle cx="42" cy="23" r="9.5"/></clipPath>
+  </defs>
+  <rect width="64" height="64" rx="16" fill="url(#lu-g)"/>
+  <path fill="#fff" d="M16 14h9v27h23v9H16z"/>
+  <g clip-path="url(#lu-c)">
+    <circle cx="42" cy="23" r="9.5" fill="#ffe08a"/>
+    <path fill="#fff" d="M28 37 56 9v28z"/>
+  </g>
+</svg>
