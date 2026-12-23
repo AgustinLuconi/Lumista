@@ -26,8 +26,13 @@ export type StrokeMode =
   /**
    * Pinta con otro contenido (clonar, aclarar…). `fill` devuelve un canvas del tamaño de la zona con lo que
    * se vería con el pincel al 100 %; `before` son los píxeles de la capa antes del trazo.
+   * `atop`: no cambia la transparencia de la capa (aclarar un borde suave no lo engorda).
    */
-  | { kind: 'fill'; fill: (r: Rect, before: () => HTMLCanvasElement) => CanvasImageSource };
+  | {
+      kind: 'fill';
+      fill: (r: Rect, before: () => HTMLCanvasElement) => CanvasImageSource;
+      atop?: boolean;
+    };
 
 /** Perfil de opacidad del pincel: t va de 0 (centro) a 1 (borde). */
 export function falloff(t: number, hardness: number): number {
@@ -136,7 +141,12 @@ export class Stroke {
     this.edit.restore(r);
     const g = this.edit.ctx;
     g.globalAlpha = this.brush.opacity;
-    g.globalCompositeOperation = this.mode.kind === 'erase' ? 'destination-out' : 'source-over';
+    g.globalCompositeOperation =
+      this.mode.kind === 'erase'
+        ? 'destination-out'
+        : this.mode.kind === 'fill' && this.mode.atop
+          ? 'source-atop'
+          : 'source-over';
     for (const t of this.tiles.values()) {
       const i = intersect(r, t.r);
       if (isEmpty(i)) continue;

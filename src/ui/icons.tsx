@@ -73,6 +73,7 @@ const PATHS = {
     '<path d="M4 4h11v5H9v6H4Z" fill="currentColor" fill-opacity=".35"/><path d="M9 15v5h11V9h-5" stroke-dasharray="2 2"/>',
   modeInt:
     '<path d="M9 9h6v6H9Z" fill="currentColor" fill-opacity=".6"/><path d="M4 4h11v11H4ZM9 9h11v11H9Z" stroke-dasharray="2 2"/>',
+  target: '<circle cx="12" cy="12" r="6"/><path d="M12 2v7M12 15v7M2 12h7M15 12h7"/>',
   stamp:
     '<path d="M9.5 13.5c0-2-1.5-3-1.5-5.5a4 4 0 0 1 8 0c0 2.5-1.5 3.5-1.5 5.5"/><path d="M5 18v-2.5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2V18ZM5 21h14"/>',
   heal: '<rect x="1.5" y="8" width="21" height="8" rx="4" transform="rotate(-45 12 12)"/><path d="M10.5 12h.01M13.5 12h.01M12 10.5h.01M12 13.5h.01"/>',
