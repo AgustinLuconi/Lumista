@@ -1,10 +1,15 @@
 // Aplica un ajuste a píxeles RGBA (no premultiplicados), en el lugar.
+import { basicFn } from './basic';
+import { bwFn, hslFn } from './hsl';
+import { lutFn } from './lut';
+import { applyTables, curvesTables, isIdentity, levelsTables } from './tone';
 import type { Adjustment } from './types';
 
 /** Función compilada: tablas ya calculadas, lista para correr sobre cualquier zona. */
 export type PixelFn = (data: Uint8ClampedArray) => void;
 
 const cache = new WeakMap<Adjustment, PixelFn>();
+const nothing: PixelFn = () => {};
 
 export function compileAdjustment(adj: Adjustment): PixelFn {
   let fn = cache.get(adj);
@@ -22,8 +27,19 @@ function build(adj: Adjustment): PixelFn {
           d[i + 2] = 255 - d[i + 2]!;
         }
       };
-    default:
-      return () => {};
+    case 'curves':
+    case 'levels': {
+      const t = adj.kind === 'curves' ? curvesTables(adj) : levelsTables(adj);
+      return isIdentity(t) ? nothing : (d) => applyTables(d, t);
+    }
+    case 'hsl':
+      return hslFn(adj) ?? nothing;
+    case 'basic':
+      return basicFn(adj) ?? nothing;
+    case 'lut':
+      return lutFn(adj) ?? nothing;
+    case 'bw':
+      return bwFn(adj);
   }
 }
 
