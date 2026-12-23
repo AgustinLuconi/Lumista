@@ -1,0 +1,2 @@
+u2netp.onnx: modelo U^2-Net (versión pequeña) de Xuebin Qin y colaboradores, licencia Apache-2.0.
+Fuente del modelo convertido a ONNX: proyecto rembg (danielgatis/rembg).

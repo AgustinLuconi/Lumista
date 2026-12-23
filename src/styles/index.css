@@ -1,0 +1,93 @@
+@import 'tailwindcss';
+
+/* Colores y tipografía de Lumista. Se usan como clases de Tailwind: bg-panel, text-muted, border-line… */
+@theme {
+  --color-bg: #101216;
+  --color-rail: #16181d;
+  --color-panel: #1a1d23;
+  --color-panel2: #232730;
+  --color-line: #2d323c;
+  --color-ink: #f3f3f6;
+  --color-muted: #a0a7b4;
+  --color-dim: #6f6f7a;
+  --color-accent: #3b8bff;
+  --color-accent-soft: rgb(59 139 255 / 0.16);
+  --color-ok: #3ddc97;
+  --color-warn: #ffb020;
+  --color-err: #ff5d5d;
+  --breakpoint-md: 821px;
+  --font-sans: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: Outfit, Inter, sans-serif;
+}
+
+@layer base {
+  :root {
+    color-scheme: dark;
+  }
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+  body {
+    @apply m-0 overflow-hidden bg-bg font-sans text-[14px] leading-[1.45] text-ink;
+  }
+  html,
+  body {
+    /* En el celular, arrastrar hacia abajo no recarga la página (tirar para actualizar). */
+    overscroll-behavior: none;
+  }
+  button,
+  nav,
+  header,
+  [role='toolbar'] {
+    /* Mantener apretado un botón no selecciona su texto ni hace zoom con doble toque. */
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    touch-action: manipulation;
+  }
+  * {
+    -webkit-tap-highlight-color: transparent;
+  }
+  * {
+    min-width: 0;
+  }
+  button {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+  input[type='range'] {
+    accent-color: var(--color-accent);
+  }
+}
+
+/* Tira que se desliza de costado (opciones y herramientas en el celular), con los bordes difuminados. */
+.strip {
+  overflow-x: auto;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+}
+.strip::-webkit-scrollbar {
+  display: none;
+}
+
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+.animate-pop {
+  animation: pop 0.18s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

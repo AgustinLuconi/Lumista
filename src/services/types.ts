@@ -1,0 +1,50 @@
+// Capa de datos y servicios. La app solo habla con estas interfaces, nunca con IndexedDB, la IA o un
+// servidor directamente. Hoy todo es local (en el navegador); para sumar un backend alcanza con escribir
+// otra implementación y elegirla en src/services/index.ts.
+
+export interface ProjectSummary {
+  id: string;
+  name: string;
+  updatedAt: number;
+  width: number;
+  height: number;
+  /** Miniatura. */
+  thumb: Blob | null;
+}
+
+/** Proyecto guardado: la descripción de las capas en JSON y cada imagen aparte. */
+export interface StoredProject extends ProjectSummary {
+  json: string;
+  /** Clave de imagen → archivo PNG. Al guardar, solo hace falta mandar las nuevas. */
+  images: Map<string, Blob>;
+}
+
+/** Dónde se guardan los proyectos. Local: IndexedDB. A futuro: base de datos en la nube con cuentas. */
+export interface ProjectStore {
+  list(): Promise<ProjectSummary[]>;
+  load(id: string): Promise<StoredProject | null>;
+  /** `keep`: claves de imágenes que ya estaban guardadas y siguen en uso; el resto se borra. */
+  save(p: StoredProject, keep: ReadonlySet<string>): Promise<void>;
+  remove(id: string): Promise<void>;
+}
+
+export interface AIProgress {
+  onProgress?: (fraction: number, label?: string) => void;
+}
+export type ImageInput = HTMLCanvasElement | HTMLImageElement;
+
+/** Procesamiento con IA. Local: modelos en Web Workers. A futuro: modelos más grandes en un servidor. */
+export interface AIService {
+  /** Máscara del sujeto (blanco = sujeto), del mismo tamaño que la imagen. */
+  getMask(image: ImageInput, opts?: AIProgress): Promise<HTMLCanvasElement>;
+  /** Rellena lo marcado en blanco en la máscara. */
+  inpaint(image: HTMLCanvasElement, mask: HTMLCanvasElement, opts?: AIProgress): Promise<HTMLCanvasElement>;
+  /** true si el modelo de buscar el sujeto ya está cargado. */
+  isSegmentationReady(): boolean;
+}
+
+export interface Services {
+  readonly backend: string;
+  readonly projects: ProjectStore;
+  readonly ai: AIService;
+}

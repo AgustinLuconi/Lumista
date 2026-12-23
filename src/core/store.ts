@@ -1,0 +1,117 @@
+// Estado de la interfaz: paneles, avisos, diálogos y tareas en curso. El documento está en editor.ts.
+import type { ReactNode } from 'react';
+import { create } from 'zustand';
+
+export interface Toast {
+  id: number;
+  text: string;
+  kind: '' | 'ok' | 'err';
+}
+
+export interface DialogAction {
+  label: string;
+  primary?: boolean;
+  onClick: (close: () => void) => void | Promise<void>;
+}
+
+export interface DialogState {
+  id: number;
+  title: string;
+  body: ReactNode;
+  actions: DialogAction[];
+}
+
+export interface BusyState {
+  label: string;
+  progress: number | null;
+}
+
+/** Paneles laterales. En el celular se abre uno por vez como hoja desde abajo. */
+export type PanelId = 'layers' | 'props' | 'history';
+
+interface UIState {
+  /** Hoja abierta en el celular (null = ninguna). */
+  sheet: PanelId | null;
+  /** Pestaña de abajo en la compu. */
+  tab: 'layers' | 'history';
+  /** Ocultar los paneles para ver solo la imagen. */
+  clean: boolean;
+  busy: BusyState | null;
+  toasts: Toast[];
+  dialog: DialogState | null;
+}
+
+export const useUI = create<UIState>(() => ({
+  sheet: null,
+  tab: 'layers',
+  clean: false,
+  busy: null,
+  toasts: [],
+  dialog: null,
+}));
+
+export const isPhone = (): boolean => window.matchMedia('(max-width: 820px)').matches;
+
+let toastSeq = 0;
+let dialogSeq = 0;
+let busySeq = 0;
+let busyStack: (BusyState & { id: number })[] = [];
+
+/** Muestra la tarea de espera más reciente (o ninguna). */
+function showBusy(): void {
+  const top = busyStack[busyStack.length - 1];
+  useUI.setState({ busy: top ? { label: top.label, progress: top.progress } : null });
+}
+
+export const uiActions = {
+  /** Muestra un panel. En la compu los paneles están siempre a la vista: solo cambia de pestaña. */
+  openPanel(id: PanelId) {
+    if (isPhone()) useUI.setState({ sheet: id });
+    else if (id !== 'props') useUI.setState({ tab: id });
+  },
+  toggleSheet(id: PanelId) {
+    useUI.setState((s) => ({ sheet: s.sheet === id ? null : id }));
+  },
+  closeSheet() {
+    useUI.setState({ sheet: null });
+  },
+  toast(text: string, kind: Toast['kind'] = '') {
+    const id = ++toastSeq;
+    useUI.setState((s) => ({ toasts: [...s.toasts, { id, text, kind }] }));
+    setTimeout(
+      () => useUI.setState((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })),
+      kind === 'err' ? 6000 : 3200,
+    );
+  },
+  /** Abre un diálogo. Devuelve una función para cerrarlo. */
+  dialog(title: string, body: ReactNode, actions: DialogAction[] = []): () => void {
+    const id = ++dialogSeq;
+    useUI.setState({ dialog: { id, title, body, actions } });
+    return () => useUI.setState((s) => (s.dialog?.id === id ? { dialog: null } : {}));
+  },
+  closeDialog() {
+    useUI.setState({ dialog: null });
+  },
+  /** Pantalla de espera. Si dos tareas la piden a la vez, se cierra cuando terminan las dos. */
+  busy(label = 'Procesando…') {
+    const id = ++busySeq;
+    busyStack.push({ id, label, progress: null });
+    showBusy();
+    let finished = false;
+    return {
+      update(progress: number | null, text?: string) {
+        const b = busyStack.find((x) => x.id === id);
+        if (!b) return;
+        if (text !== undefined) b.label = text;
+        if (progress !== null) b.progress = progress;
+        showBusy();
+      },
+      done() {
+        if (finished) return;
+        finished = true;
+        busyStack = busyStack.filter((x) => x.id !== id);
+        showBusy();
+      },
+    };
+  },
+};
