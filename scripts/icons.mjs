@@ -17,7 +17,10 @@ for (const [file, size, art, pad] of [
   // Con margen, el degradado sigue hasta el borde y solo se achica el dibujo.
   const inner = pad
     ? art
-        .replace('<path fill="#fff"', `<g transform="translate(${64 * pad} ${64 * pad}) scale(${1 - 2 * pad})"><path fill="#fff"`)
+        .replace(
+          '<path fill="#fff"',
+          `<g transform="translate(${64 * pad} ${64 * pad}) scale(${1 - 2 * pad})"><path fill="#fff"`,
+        )
         .replace('</svg>', '</g></svg>')
     : art;
   await page.setContent(`<style>*{margin:0}svg{display:block;width:100vw;height:100vh}</style>${inner}`);
