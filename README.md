@@ -4,6 +4,8 @@
 
 <p align="center">Editor de fotos gratuito que funciona en el navegador: capas, máscaras, selecciones, retoque, ajustes no destructivos, borrar objetos y archivos PSD.</p>
 
+**Usala gratis: [agustinluconi.github.io/Lumista](https://agustinluconi.github.io/Lumista/)**
+
 Lumista es la segunda app de una suite libre pensada para reemplazar herramientas pagas de diseño, después de [Pixelista](https://github.com/AgustinLuconi/Pixelista). Todo se procesa en tu equipo: las fotos no se suben a ningún servidor, no hace falta crear una cuenta y se puede instalar como app.
 
 ## Qué podés hacer
