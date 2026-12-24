@@ -52,7 +52,7 @@ export function MaskThumb({ mask, doc, rev }: { mask: LayerMask; doc: Doc; rev: 
     g.fillRect(0, 0, mask.bmp.w, mask.bmp.h);
     g.drawImage(mask.bmp.forScale(s), 0, 0, mask.bmp.w, mask.bmp.h);
   }, [mask, width, height, rev]);
-  return <canvas ref={ref} className="size-full bg-[#444a55] object-contain" />;
+  return <canvas ref={ref} className="size-full bg-[#4a4a4a] object-contain" />;
 }
 
 export function LayerThumb({ layer }: { layer: Layer }) {

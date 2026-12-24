@@ -2,6 +2,7 @@
 import type { ReactNode } from 'react';
 import { cx } from '@/ui/cx';
 import { Icon, type IconName } from '@/ui/icons';
+import { rangeFill } from '@/ui/range';
 import { ValueInput } from '@/ui/ValueInput';
 import { rememberColor, setBrush, setFg, swapColors, useTools, type BrushId } from './state';
 import { MAX_BRUSH } from './brush-tool';
@@ -38,10 +39,10 @@ export function OptButton({
       disabled={disabled}
       onClick={onClick}
       className={cx(
-        'inline-flex h-10 min-w-10 flex-none items-center justify-center gap-1.5 rounded-lg px-2 text-[13px] font-semibold whitespace-nowrap hover:bg-panel2 disabled:opacity-35',
-        primary && 'bg-accent text-white hover:bg-accent hover:brightness-110',
+        'inline-flex h-10 min-w-10 flex-none items-center justify-center gap-1.5 rounded-[10px] px-2 text-[13px] font-semibold whitespace-nowrap hover:bg-panel2 disabled:opacity-35',
+        primary && 'bg-accent text-on-accent hover:bg-accent hover:brightness-110',
         pressed && 'bg-accent-soft text-accent',
-        caption && 'h-12 min-w-12 flex-col !gap-0.5 px-1.5 text-[10.5px] leading-none font-medium',
+        caption && 'h-12 min-w-14 flex-col !gap-1 px-2 text-[12px] leading-none font-medium',
       )}
     >
       <Icon name={icon} />
@@ -69,8 +70,9 @@ export function Chip({
       aria-label={label}
       title={label}
       onClick={onClick}
-      className="inline-flex h-9 flex-none items-center gap-1.5 rounded-lg border border-line bg-panel2 px-3 text-[13px] font-semibold whitespace-nowrap aria-pressed:border-accent aria-pressed:bg-accent-soft"
+      className="group inline-flex h-10 flex-none items-center gap-2 rounded-[10px] px-3 text-[13px] font-semibold whitespace-nowrap text-muted hover:bg-panel2 aria-pressed:bg-accent-soft aria-pressed:text-ink"
     >
+      <i aria-hidden className="size-2 rounded-full bg-dim group-aria-pressed:bg-accent" />
       {children}
     </button>
   );
@@ -103,7 +105,8 @@ export function OptSlider({
       <input
         type="range"
         aria-label={label}
-        className="h-10 w-28"
+        className="range h-10 w-28"
+        style={rangeFill(pos)}
         min={0}
         max={1000}
         value={Math.round(pos * 1000)}

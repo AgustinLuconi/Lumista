@@ -6,6 +6,7 @@ import { openProject } from '@/files/autosave';
 import { chooseFiles } from '@/files/open';
 import { userMessage } from '@/lib/ai/errors';
 import { services, type ProjectSummary } from '@/services';
+import { cx } from '@/ui/cx';
 import { Icon, type IconName } from '@/ui/icons';
 import { Button, DialogFooter, IconButton } from '@/ui/kit';
 import { openNew } from './dialogs/NewDialog';
@@ -150,18 +151,18 @@ function Card({ p, reload }: { p: ProjectSummary; reload: () => void }) {
       />,
     );
   return (
-    <li className="overflow-hidden rounded-xl border border-line bg-panel">
+    <li className="overflow-hidden rounded-2xl bg-panel">
       <button
         type="button"
         onClick={() => void open()}
         aria-label={`Abrir ${p.name}`}
-        className="checker block aspect-[4/3] w-full"
+        className="checker block aspect-[3/2] w-full hover:brightness-110"
       >
         {url && <img src={url} alt="" className="size-full object-contain" />}
       </button>
       <div className="flex items-center pl-3">
         <span className="flex-1 overflow-hidden py-2">
-          <b className="block truncate text-[13.5px]">{p.name}</b>
+          <b className="block truncate text-[14px] font-semibold">{p.name}</b>
           <span className="text-xs text-muted">
             {ago(p.updatedAt)} · {p.width} × {p.height}
           </span>
@@ -172,6 +173,39 @@ function Card({ p, reload }: { p: ProjectSummary; reload: () => void }) {
   );
 }
 
+/** Antes y después que se arrastra: muestra para qué sirve la app apenas se abre. */
+function BeforeAfter() {
+  const [v, setV] = useState(46);
+  const at = `calc(26px + (100% - 52px) * ${v / 100})`;
+  const src = assetUrl('inicio.webp');
+  const tag = 'absolute top-3.5 rounded-lg bg-[rgb(15_15_15/.82)] px-3 py-1.5 text-[13px] font-semibold';
+  return (
+    <div className="relative min-h-[240px] overflow-hidden phone:portrait:-order-1 phone:landscape:h-[calc(100dvh-76px)] wide:min-h-[460px]">
+      <img src={src} alt="" className="absolute inset-0 size-full object-cover" />
+      <img
+        src={src}
+        alt=""
+        className="absolute inset-0 size-full object-cover [filter:brightness(1.16)_contrast(1.14)_saturate(1.45)]"
+        style={{ clipPath: `inset(0 0 0 ${at})` }}
+      />
+      <span className={cx(tag, 'left-3.5')}>Original</span>
+      <span className={cx(tag, 'right-3.5')}>Editada</span>
+      <i
+        aria-hidden
+        className="absolute inset-y-0 w-[3px] -translate-x-1/2 bg-white shadow-[0_0_10px_rgba(0,0,0,.4)]"
+        style={{ left: at }}
+      />
+      <input
+        type="range"
+        aria-label="Comparar la foto original con la editada"
+        value={v}
+        onChange={(e) => setV(Number(e.target.value))}
+        className="range range-bare range-compare absolute inset-0 size-full cursor-ew-resize touch-pan-y"
+      />
+    </div>
+  );
+}
+
 /** Pantalla de inicio: abrir, crear y seguir con lo guardado. */
 export function Home() {
   const [list, setList] = useState<ProjectSummary[] | null>(null);
@@ -179,56 +213,52 @@ export function Home() {
     services.projects.list().then(setList, () => setList([]));
   }, []);
   useEffect(reload, [reload]);
+  const second =
+    'min-h-12 flex-auto rounded-xl bg-panel2 px-4 text-[14px] font-semibold hover:brightness-125';
   return (
-    <main className="overflow-y-auto bg-[#0b0d10] [grid-area:stage]" data-home>
-      <div className="mx-auto max-w-5xl px-5 py-10 phone:py-6">
-        <section className="flex items-center gap-8 rounded-2xl bg-[linear-gradient(120deg,#2b5cff,#1f9bff_55%,#22e0c8)] p-8 text-white phone:gap-4 phone:p-5">
-          <img src={assetUrl('logo.svg')} alt="" className="size-28 flex-none drop-shadow-xl phone:hidden" />
-          <div className="grid gap-4">
-            <h1 className="m-0 font-display text-[34px] leading-[1.05] font-bold phone:text-[24px]">
+    <main className="overflow-y-auto [grid-area:stage]" data-home>
+      <div className="mx-auto max-w-[1600px] px-4 pb-8 phone:px-0">
+        <section className="grid grid-cols-[minmax(0,5fr)_minmax(0,7fr)] overflow-hidden rounded-3xl bg-panel phone:rounded-none phone:portrait:grid-cols-1 phone:portrait:bg-transparent">
+          <div className="grid content-center gap-6 p-11 phone:gap-4 phone:px-4 phone:py-5 max-lg:p-7">
+            <h1 className="m-0 font-display text-[clamp(36px,4.2vw,64px)] leading-none font-bold tracking-tight text-balance phone:text-[34px] phone:landscape:text-[26px]">
               Editá tus fotos sin pagar ni subirlas
             </h1>
-            <div className="flex flex-wrap gap-2">
+            <div className="flex max-w-[420px] flex-wrap gap-2.5 phone:max-w-none">
               <button
                 type="button"
                 onClick={() => chooseFiles({ asNew: true, kind: 'photo' })}
-                className="min-h-12 rounded-xl bg-white px-6 text-[15px] font-bold text-[#0d2a66] hover:bg-white/90"
+                className="min-h-14 w-full rounded-xl bg-accent px-6 text-[17px] font-bold text-on-accent hover:brightness-110 phone:landscape:min-h-12"
               >
                 Abrir una foto
               </button>
-              <button
-                type="button"
-                onClick={openNew}
-                className="min-h-12 rounded-xl border border-white/70 px-5 text-[15px] font-semibold hover:bg-white/15"
-              >
+              <button type="button" onClick={openNew} className={second}>
                 Imagen nueva
               </button>
               <button
                 type="button"
                 onClick={() => chooseFiles({ asNew: true, kind: 'any' })}
-                className="min-h-12 rounded-xl px-4 text-[15px] font-semibold hover:bg-white/15 phone:px-1"
+                className={second}
               >
                 Abrir un PSD o proyecto
               </button>
             </div>
+            <p className="m-0 text-muted">
+              <span className="phone:hidden">También podés arrastrar o pegar una imagen acá. </span>
+              Se guarda sola en este equipo mientras la editás.
+            </p>
           </div>
+          <BeforeAfter />
         </section>
         {list && list.length > 0 && (
-          <>
-            <h2 className="mt-8 mb-3 font-display text-lg font-bold">Seguí donde quedaste</h2>
-            <ul className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(190px,1fr))] gap-3 p-0 phone:grid-cols-2">
+          <div className="phone:px-4">
+            <h2 className="mt-7 mb-3.5 font-display text-[22px] font-semibold phone:mt-3">
+              Seguí donde quedaste
+            </h2>
+            <ul className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-3.5 p-0 phone:grid-cols-2 phone:gap-2.5">
               {list.map((p) => (
                 <Card key={p.id} p={p} reload={reload} />
               ))}
             </ul>
-          </>
-        )}
-        {list?.length === 0 && (
-          <div className="mt-8 text-[14px] text-muted">
-            <p className="m-0">
-              También podés arrastrar o pegar una imagen acá. Se guarda sola en este equipo mientras la
-              editás.
-            </p>
           </div>
         )}
       </div>

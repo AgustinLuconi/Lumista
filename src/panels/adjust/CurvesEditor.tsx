@@ -191,7 +191,7 @@ export function CurvesEditor({
                 cx={sx(p[0])}
                 cy={sy(p[1])}
                 r={i === sel ? 7 : 5.5}
-                fill={i === sel ? color : '#101216'}
+                fill={i === sel ? color : '#171717'}
                 stroke={i === sel ? '#fff' : color}
                 strokeWidth={2}
               />

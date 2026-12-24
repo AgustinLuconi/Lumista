@@ -30,12 +30,17 @@ export interface BusyState {
 
 /** Paneles laterales. En el celular se abre uno por vez como hoja desde abajo. */
 export type PanelId = 'layers' | 'props' | 'history';
+/** Secciones del panel de propiedades (`props`) cuando se agrega algo a la foto. */
+export type RetouchSection = 'styles' | 'adjust' | 'filters';
 
 interface UIState {
   /** Hoja abierta en el celular (null = ninguna). */
   sheet: PanelId | null;
   /** Pestaña de abajo en la compu. */
   tab: PanelId;
+  section: RetouchSection;
+  /** Capa de ajuste o de texto elegida mientras se mira la galería en vez de sus controles. */
+  browsing: string | null;
   /** Ocultar los paneles para ver solo la imagen. */
   clean: boolean;
   busy: BusyState | null;
@@ -46,6 +51,8 @@ interface UIState {
 export const useUI = create<UIState>(() => ({
   sheet: null,
   tab: 'layers',
+  section: 'styles',
+  browsing: null,
   clean: false,
   busy: null,
   toasts: [],

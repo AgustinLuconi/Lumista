@@ -16,14 +16,16 @@ export const TOOLS: ToolDef[] = [
   crop,
   brush,
   eraser,
+  fill,
+  text,
   heal,
   clone,
   eraseObject,
   light,
-  fill,
-  text,
   hand,
 ];
+/** Primera de cada grupo de la barra: acomodar, pintar, retocar y mirar. */
+export const GROUP_STARTS: ReadonlySet<string> = new Set(['brush', 'heal', 'hand']);
 /** Con las que no están en la barra. */
 export const ALL_TOOLS: ToolDef[] = [...TOOLS, picker];
 export const toolById = (id: string): ToolDef => ALL_TOOLS.find((t) => t.id === id) ?? move;

@@ -1,5 +1,5 @@
-// Panel de ajustes: la galería para agregar y los controles de la capa de ajuste activa.
-import { useCallback, useState } from 'react';
+// Controles de la capa de ajuste activa. Para agregar otra está Gallery.tsx.
+import { useCallback } from 'react';
 import { defaultAdjustment } from '@/core/adjust/defaults';
 import type { Adjustment, LutAdj } from '@/core/adjust/types';
 import { damage, editor, useEditor } from '@/core/editor';
@@ -9,11 +9,9 @@ import { useTools } from '@/tools/state';
 import { Button, Hint, IconButton } from '@/ui/kit';
 import { BasicEditor, BwEditor, HslEditor, LutEditor } from './ColorEditors';
 import { CurvesEditor } from './CurvesEditor';
-import { FilterPanel } from './FilterPanel';
-import { useFilter } from './filter-session';
-import { Gallery } from './Gallery';
 import { HoldButton } from './HoldButton';
 import { LevelsEditor } from './LevelsEditor';
+import { showSection } from './sections';
 
 const patch = (adj: Adjustment): Partial<Layer> => ({ adj }) as Partial<AdjustLayer>;
 
@@ -47,7 +45,6 @@ function Controls({ layer }: { layer: AdjustLayer }) {
 
 /** Controles de la capa de ajuste activa. */
 export function AdjustEditor({ layer }: { layer: AdjustLayer }) {
-  const [adding, setAdding] = useState(false);
   const { id, adj } = layer;
   const before = useCallback(
     (on: boolean) => {
@@ -62,21 +59,6 @@ export function AdjustEditor({ layer }: { layer: AdjustLayer }) {
     },
     [id],
   );
-  if (adding)
-    return (
-      <Gallery
-        header={
-          <Button
-            ghost
-            icon="undo"
-            className="-mt-1 mb-2 -ml-2 min-h-10 !px-2"
-            onClick={() => setAdding(false)}
-          >
-            Volver al ajuste
-          </Button>
-        }
-      />
-    );
   const fixed = adj.kind === 'invert' || adj.kind === 'lut';
   return (
     <div className="p-3 pt-0" data-adjust={adj.kind}>
@@ -85,7 +67,7 @@ export function AdjustEditor({ layer }: { layer: AdjustLayer }) {
           icon="plus"
           className="min-h-10 min-w-0 !flex-initial !gap-1.5 !px-2.5 text-[13px]"
           title="Agregar otro ajuste"
-          onClick={() => setAdding(true)}
+          onClick={() => showSection('adjust', true)}
         >
           <span className="truncate">
             Otro<span className="phone:landscape:hidden"> ajuste</span>
@@ -139,10 +121,4 @@ export function AdjustEditor({ layer }: { layer: AdjustLayer }) {
       </Button>
     </div>
   );
-}
-
-/** Galería para agregar ajustes y filtros. */
-export function AdjustGallery() {
-  const params = useFilter((s) => s.params);
-  return params ? <FilterPanel params={params} /> : <Gallery />;
 }

@@ -34,7 +34,21 @@ export async function openPhoto(page: Page, path: string): Promise<void> {
   await expect(page.locator('[data-busy]')).toHaveCount(0);
 }
 
+/** Muestra las herramientas: en el celular parado, un panel abierto ocupa su lugar. */
+export async function showTools(page: Page): Promise<void> {
+  const edit = page.locator('nav [data-sheet="edit"]');
+  if ((await edit.isVisible()) && (await edit.getAttribute('aria-pressed')) !== 'true') await edit.click();
+}
+
+/** Abre Estilos, Ajustes o Filtros: en la barra de abajo del celular o en las pestañas del panel. */
+export async function section(page: Page, id: 'styles' | 'adjust' | 'filters'): Promise<void> {
+  const nav = page.locator(`nav [data-sheet="${id === 'adjust' ? 'props' : id}"]`);
+  const b = (await nav.isVisible()) ? nav : page.locator(`[data-section="${id}"]`);
+  if ((await b.getAttribute('aria-pressed')) !== 'true') await b.click();
+}
+
 export async function tool(page: Page, id: string): Promise<void> {
+  await showTools(page);
   await page.locator(`nav [data-tool="${id}"]`).click();
   await expect(page.locator(`[data-options="${id}"]`)).toBeVisible();
 }

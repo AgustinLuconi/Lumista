@@ -3,6 +3,7 @@ import { editor } from '@/core/editor';
 import type { TextLayer, TextProps } from '@/core/types';
 import { rememberColor } from '@/tools/state';
 import { Button, Chips, ColorField, Field, Slider } from '@/ui/kit';
+import { rangeFill } from '@/ui/range';
 
 export const FONTS: readonly string[] = [
   'Outfit',
@@ -183,7 +184,8 @@ function Effect<T extends { color: string }>({
           <input
             type="range"
             aria-label={label === 'Sombra' ? 'Fuerza de la sombra' : 'Ancho del contorno'}
-            className="h-10 flex-1"
+            className="range h-10 flex-1"
+            style={rangeFill((value - 1) / (max - 1))}
             min={1}
             max={max}
             value={value}

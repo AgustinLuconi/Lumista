@@ -1,9 +1,8 @@
 import { useEffect, useState } from 'react';
-import { useEditor } from '@/core/editor';
 import { PHONE, SHORT, uiActions, useUI, type PanelId } from '@/core/store';
-import * as tree from '@/core/tree';
 import { HistoryPanel } from '@/panels/HistoryPanel';
 import { LayersPanel } from '@/panels/LayersPanel';
+import { SECTIONS, useRetouch } from '@/panels/adjust/sections';
 import { PropsPanel } from '@/panels/PropsPanel';
 import { cx } from '@/ui/cx';
 import { IconButton } from '@/ui/kit';
@@ -20,30 +19,34 @@ function useMedia(query: string): boolean {
   return v;
 }
 
-/** El panel de propiedades se llama según lo que muestra. */
-function useTitle(sheet: PanelId | null): string {
-  const text = useEditor((s) => (s.doc ? tree.find(s.doc.layers, s.activeId)?.type === 'text' : false));
-  if (!sheet) return '';
-  return sheet === 'props' && text ? 'Texto' : TITLES[sheet];
-}
-
-const TITLES = { layers: 'Capas', props: 'Ajustes', history: 'Historial' };
+const TITLES = { layers: 'Capas', props: 'Retoque', history: 'Historial' };
 
 export function Panels() {
   const { sheet, tab } = useUI();
   const phone = useMedia(PHONE);
   const short = useMedia(SHORT);
-  const title = useTitle(sheet);
-  const props = useTitle('props');
+  const { view, section } = useRetouch();
   if (phone) {
     if (!sheet) return null;
+    // El panel de propiedades se llama según lo que muestra.
+    const title =
+      sheet !== 'props'
+        ? TITLES[sheet]
+        : view === 'text'
+          ? 'Texto'
+          : SECTIONS.find(([id]) => id === section)![1];
+    // La galería ocupa lo justo: así la foto se ve grande mientras se elige.
+    const fits = sheet === 'props' && view === 'gallery';
     return (
       <aside
         aria-label={title}
         data-sheet-open={sheet}
-        className="flex h-[min(46dvh,420px)] min-h-0 flex-col border-t border-line bg-panel [grid-area:panel] landscape:h-auto landscape:w-[min(300px,42vw)] landscape:border-t-0 landscape:border-l"
+        className={cx(
+          'flex min-h-0 flex-col rounded-t-[18px] bg-panel [grid-area:panel] landscape:h-auto landscape:w-[min(300px,42vw)] landscape:rounded-tr-none',
+          fits ? 'max-h-[min(46dvh,420px)] landscape:max-h-none' : 'h-[min(46dvh,420px)]',
+        )}
       >
-        <div className="flex h-10 flex-none items-center justify-between pr-1 pl-3">
+        <div className="flex h-10 flex-none items-center justify-between pr-1.5 pl-4">
           <h2 className="m-0 font-display text-[15px] font-bold">{title}</h2>
           <IconButton icon="down" label="Cerrar panel" onClick={() => uiActions.closeSheet()} />
         </div>
@@ -57,30 +60,39 @@ export function Panels() {
   const tabs: PanelId[] = short ? ['props', 'layers', 'history'] : ['layers', 'history'];
   const current = tabs.includes(tab) ? tab : 'layers';
   return (
-    <aside
-      className={cx(
-        'grid min-h-0 border-l border-line bg-panel [grid-area:panel]',
-        short ? 'grid-rows-[40px_minmax(0,1fr)]' : 'grid-rows-[minmax(0,1.15fr)_40px_minmax(0,1fr)]',
+    <aside className="flex min-h-0 flex-col gap-3 px-3 pb-3 [grid-area:panel]">
+      {!short && (
+        <section
+          aria-label="Retoque"
+          className="flex min-h-0 flex-initial flex-col overflow-hidden rounded-[18px] bg-panel"
+        >
+          <PropsPanel />
+        </section>
       )}
-    >
-      {!short && <PropsPanel />}
-      <div role="tablist" className="flex border-y border-line bg-rail">
-        {tabs.map((id) => (
-          <button
-            key={id}
-            type="button"
-            role="tab"
-            aria-selected={current === id}
-            onClick={() => useUI.setState({ tab: id })}
-            className="flex-1 text-[13px] font-semibold text-muted aria-selected:border-b-2 aria-selected:border-accent aria-selected:text-ink"
-          >
-            {id === 'props' ? props : TITLES[id]}
-          </button>
-        ))}
-      </div>
-      <div className="min-h-0">
-        {current === 'props' ? <PropsPanel /> : current === 'layers' ? <LayersPanel /> : <HistoryPanel />}
-      </div>
+      <section
+        className={cx(
+          'flex min-h-0 flex-col overflow-hidden rounded-[18px] bg-panel',
+          short ? 'flex-1' : 'flex-[1_0_364px]',
+        )}
+      >
+        <div role="tablist" className="flex flex-none gap-1 p-2 pb-0">
+          {tabs.map((id) => (
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              aria-selected={current === id}
+              onClick={() => useUI.setState({ tab: id })}
+              className="h-10 rounded-[10px] px-3.5 text-[13.5px] font-semibold text-muted hover:text-ink aria-selected:bg-accent-soft aria-selected:text-ink"
+            >
+              {id === 'props' && view === 'text' ? 'Texto' : TITLES[id]}
+            </button>
+          ))}
+        </div>
+        <div className="min-h-0 flex-1">
+          {current === 'props' ? <PropsPanel /> : current === 'layers' ? <LayersPanel /> : <HistoryPanel />}
+        </div>
+      </section>
     </aside>
   );
 }

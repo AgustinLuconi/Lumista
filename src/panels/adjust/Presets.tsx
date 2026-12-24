@@ -19,7 +19,7 @@ function Look({ base, name }: { base: HTMLCanvasElement | null; name: string }) 
   return <canvas ref={ref} className="size-full object-cover" />;
 }
 
-/** Tira de estilos con la foto actual. */
+/** Estilos con la foto actual: tira en el celular, cuadrícula donde hay lugar. */
 export function PresetStrip({
   base,
   value,
@@ -30,7 +30,11 @@ export function PresetStrip({
   onPick: (l: LutAdj) => void;
 }) {
   return (
-    <div role="group" aria-label="Estilos" className="strip -mx-3 flex gap-2 px-3 pb-1">
+    <div
+      role="group"
+      aria-label="Estilos"
+      className="strip -mx-3 flex gap-2.5 px-3 pt-1 pb-1 phone:landscape:mx-0 phone:landscape:grid phone:landscape:grid-cols-3 phone:landscape:gap-2 phone:landscape:px-0 phone:landscape:after:hidden wide:mx-0 wide:grid wide:grid-cols-3 wide:gap-x-2 wide:overflow-visible wide:px-0 wide:after:hidden"
+    >
       {PRESETS.map((name) => (
         <button
           key={name}
@@ -41,9 +45,9 @@ export function PresetStrip({
             const lut = presetLut(name);
             if (lut) onPick(lut);
           }}
-          className="group w-[72px] flex-none text-center text-[11.5px] font-semibold text-muted aria-pressed:text-ink"
+          className="group w-20 flex-none text-center text-xs font-medium text-muted hover:text-ink aria-pressed:font-bold aria-pressed:text-ink phone:landscape:w-auto wide:w-auto"
         >
-          <span className="mb-1 block h-[72px] overflow-hidden rounded-[10px] border-2 border-transparent bg-panel2 group-aria-pressed:border-accent">
+          <span className="mb-1.5 block h-20 overflow-hidden rounded-[10px] bg-panel2 ring-accent ring-offset-2 ring-offset-panel group-aria-pressed:ring-2 phone:landscape:h-16 wide:h-16">
             <Look base={base} name={name} />
           </span>
           {name}

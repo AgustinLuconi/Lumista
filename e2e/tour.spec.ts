@@ -1,5 +1,5 @@
 import { test } from '@playwright/test';
-import { drag, openApp, tool } from './helpers';
+import { drag, openApp, section, tool } from './helpers';
 test.skip(!process.env.TOUR, 'recorrido manual con capturas');
 test('recorrido', async ({ page }, t) => {
   test.setTimeout(110_000);
@@ -41,14 +41,15 @@ test('recorrido', async ({ page }, t) => {
   await page.keyboard.press('Escape');
   await tool(page, 'brush');
   await step('pincel-mascara', async () => {});
-  if (phone) await page.getByRole('button', { name: 'Cerrar panel' }).click();
   await sheet('props');
-  await step('ajustes', async () => {});
+  await step('estilos', () => section(page, 'styles'));
+  await step('ajustes', () => section(page, 'adjust'));
   await step('luz-color', () => page.getByRole('button', { name: 'Luz y color' }).click());
   await step('otro', () => page.getByRole('button', { name: 'Otro ajuste' }).click());
   await step('tono', () => page.getByRole('button', { name: 'Tono y saturación' }).click());
   await page.getByRole('button', { name: 'Deshacer', exact: true }).click();
   await page.getByRole('button', { name: 'Deshacer', exact: true }).click();
+  await section(page, 'filters');
   await step('filtro', () => page.getByRole('button', { name: 'Desenfocar' }).click());
   await page.keyboard.press('Escape');
   await step('tras-filtro', async () => {});

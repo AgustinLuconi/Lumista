@@ -2,6 +2,7 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { cx } from './cx';
 import { Icon, type IconName } from './icons';
+import { rangeFill } from './range';
 
 export function Section({
   title,
@@ -57,12 +58,12 @@ export function Button({
       aria-pressed={pressed}
       onClick={onClick}
       className={cx(
-        'inline-flex min-h-[38px] flex-none items-center justify-center gap-2 rounded-[9px] border px-3.5 font-semibold whitespace-nowrap disabled:cursor-default disabled:opacity-40',
+        'inline-flex min-h-[38px] flex-none items-center justify-center gap-2 rounded-xl border px-3.5 font-semibold whitespace-nowrap disabled:cursor-default disabled:opacity-40',
         primary
-          ? 'border-accent bg-accent text-white hover:brightness-110'
+          ? 'border-accent bg-accent text-on-accent hover:brightness-110'
           : ghost
             ? 'border-transparent bg-transparent hover:bg-panel2'
-            : 'border-line bg-panel2 hover:border-[#44444f]',
+            : 'border-transparent bg-panel2 hover:brightness-125',
         danger && 'text-err',
         pressed && 'border-accent bg-accent-soft',
         block && 'w-full',
@@ -99,7 +100,7 @@ export function IconButton({
       disabled={disabled}
       onClick={onClick}
       className={cx(
-        'inline-grid size-[38px] flex-none place-items-center rounded-[9px] hover:bg-panel2 disabled:opacity-40',
+        'inline-grid size-[38px] flex-none place-items-center rounded-[10px] hover:bg-panel2 disabled:opacity-40',
         pressed && 'bg-accent-soft text-accent',
         className,
       )}
@@ -140,7 +141,8 @@ export function Slider({
       <input
         type="range"
         aria-label={label}
-        className="h-7 w-full"
+        className="range h-7 w-full"
+        style={rangeFill((value - min) / (max - min))}
         min={min}
         max={max}
         step={step}
@@ -347,7 +349,7 @@ export function Tile({
       title={title ?? caption}
       aria-pressed={pressed}
       onClick={onClick}
-      className="relative grid aspect-square place-items-center overflow-hidden rounded-[10px] border border-line bg-panel2 p-0 text-[11px] font-semibold text-muted hover:border-accent aria-pressed:border-accent [&>canvas]:size-full [&>canvas]:object-cover [&>img]:size-full [&>img]:object-cover"
+      className="relative grid aspect-square place-items-center overflow-hidden rounded-[10px] border border-line bg-panel2 p-0 text-[11px] font-semibold text-muted hover:brightness-125 aria-pressed:border-accent [&>canvas]:size-full [&>canvas]:object-cover [&>img]:size-full [&>img]:object-cover"
     >
       {children}
       {caption && (

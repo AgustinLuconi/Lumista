@@ -46,7 +46,7 @@ export function drawHandle(
 ): void {
   g.setLineDash([]);
   g.fillStyle = '#fff';
-  g.strokeStyle = '#3b8bff';
+  g.strokeStyle = '#171717';
   g.lineWidth = 1.5;
   g.shadowColor = 'rgba(0,0,0,.4)';
   g.shadowBlur = 4;

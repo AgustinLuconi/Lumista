@@ -2,16 +2,19 @@
 
 /* Colores y tipografía de Lumista. Se usan como clases de Tailwind: bg-panel, text-muted, border-line… */
 @theme {
-  --color-bg: #101216;
-  --color-rail: #16181d;
-  --color-panel: #1a1d23;
-  --color-panel2: #232730;
-  --color-line: #2d323c;
-  --color-ink: #f3f3f6;
-  --color-muted: #a0a7b4;
-  --color-dim: #6f6f7a;
-  --color-accent: #3b8bff;
-  --color-accent-soft: rgb(59 139 255 / 0.16);
+  /* Grises sin tinte: un fondo con color engaña al ojo cuando se corrige una foto. */
+  --color-stage: #0f0f0f;
+  --color-bg: #171717;
+  --color-panel: #212121;
+  --color-panel2: #303030;
+  --color-line: #3d3d3d;
+  --color-ink: #f2f2f0;
+  --color-muted: #adadaa;
+  --color-dim: #8c8c89;
+  /* El amarillo del sol del logo: solo para lo activo y la acción principal. Encima va texto oscuro. */
+  --color-accent: #ffd65a;
+  --color-on-accent: #1a1a1a;
+  --color-accent-soft: #3f3f3f;
   --color-ok: #3ddc97;
   --color-warn: #ffb020;
   --color-err: #ff5d5d;
@@ -68,14 +71,54 @@
     outline: 2px solid var(--color-accent);
     outline-offset: 2px;
   }
-  input[type='range'] {
-    accent-color: var(--color-accent);
-  }
+}
+
+/* Deslizador de Lumista: la perilla es el sol partido del logo. La parte llena sale de --p (ver ui/range.ts). */
+.range {
+  appearance: none;
+  margin: 0;
+  cursor: pointer;
+  background: linear-gradient(
+      to right,
+      var(--color-accent) var(--p, 0%),
+      var(--range-rest, #4a4a4a) var(--p, 0%)
+    )
+    center / 100% 4px no-repeat;
+}
+.range-bare {
+  background: none;
+}
+.range::-webkit-slider-thumb {
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--color-accent) 50%, #fff 50%);
+  box-shadow: 0 0 0 3px var(--color-panel);
+}
+.range::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border: 0;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--color-accent) 50%, #fff 50%);
+  box-shadow: 0 0 0 3px var(--color-panel);
+}
+/* Comparador del inicio: todo el cuadro se arrastra. */
+.range-compare::-webkit-slider-thumb {
+  width: 52px;
+  height: 52px;
+  box-shadow: 0 2px 14px rgb(0 0 0 / 0.5);
+}
+.range-compare::-moz-range-thumb {
+  width: 52px;
+  height: 52px;
+  box-shadow: 0 2px 14px rgb(0 0 0 / 0.5);
 }
 
 /* Fondo a cuadros para ver la transparencia. */
 .checker {
-  background: repeating-conic-gradient(#3a404b 0 25%, #2a2f38 0 50%) 0 0 / 14px 14px;
+  background: repeating-conic-gradient(#404040 0 25%, #303030 0 50%) 0 0 / 14px 14px;
 }
 
 /* Tira que se desliza de costado (opciones y herramientas en el celular), con los bordes difuminados. */
@@ -96,12 +139,12 @@
   background: linear-gradient(to right, transparent, var(--color-panel));
   pointer-events: none;
 }
-nav > .strip::after {
-  background: linear-gradient(to right, transparent, var(--color-rail));
-}
 @media (min-width: 821px) and (min-height: 501px) {
   nav > .strip::after {
     display: none;
+  }
+  [data-options].strip::after {
+    flex-basis: 8px;
   }
 }
 .strip::-webkit-scrollbar {

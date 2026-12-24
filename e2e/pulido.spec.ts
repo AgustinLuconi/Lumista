@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { collectErrors, drag, info, openApp, pixel, tool } from './helpers';
+import { collectErrors, drag, info, openApp, pixel, section, tool } from './helpers';
 
 const phone = (n: string) => n === 'celular';
 
@@ -9,7 +9,7 @@ test('con un ajuste elegido, el pincel pinta la foto y su máscara se edita apar
   const sheet = async (id: string) => {
     if (phone(t.project.name)) await page.locator(`[data-sheet="${id}"]`).click();
   };
-  await sheet('props');
+  await section(page, 'adjust');
   await page.getByRole('button', { name: 'Invertir', exact: true }).click();
   expect((await info(page)).active).toBe('Invertir 1');
   const inverted = await pixel(page, 256, 400);
@@ -92,14 +92,54 @@ test('el valor de un deslizador se puede escribir', async ({ page }) => {
   await expect(o).toHaveValue('45%');
 });
 
-test('un filtro con un ajuste elegido cambia la imagen de abajo', async ({ page }, t) => {
+test('un filtro con un ajuste elegido cambia la imagen de abajo', async ({ page }) => {
   await openApp(page);
-  if (phone(t.project.name)) await page.locator('[data-sheet="props"]').click();
+  await section(page, 'adjust');
   await page.getByRole('button', { name: 'Curvas', exact: true }).click();
   await page.getByRole('button', { name: 'Otro ajuste' }).click();
+  await section(page, 'filters');
   await page.getByRole('button', { name: 'Desenfocar', exact: true }).click();
   await page.getByRole('button', { name: 'Aplicar', exact: true }).click();
   await expect(page.locator('[data-busy]')).toHaveCount(0);
   expect((await info(page)).active).toBe('Foto');
   expect((await info(page)).steps.at(-1)).toBe('Desenfocar');
+});
+
+test('ver sin ajustes los oculta en pantalla sin tocar el documento', async ({ page }) => {
+  await openApp(page);
+  const compare = page.getByRole('button', { name: 'Ver sin ajustes', exact: true });
+  await expect(compare).toHaveCount(0);
+  await section(page, 'styles');
+  await page.locator('[data-preset="Sepia"]').click();
+  await section(page, 'adjust');
+  await page.getByRole('button', { name: 'Invertir', exact: true }).click();
+  const hidden = () =>
+    page.evaluate(async () => (await import('/src/core/editor.ts' as string)).editor.state.skip?.size ?? 0);
+  const before = await info(page);
+  await compare.click();
+  await expect(compare).toHaveAttribute('aria-pressed', 'true');
+  expect(await hidden()).toBe(2);
+  await compare.click();
+  expect(await hidden()).toBe(0);
+  // Tocar otra cosa también vuelve al resultado.
+  await compare.click();
+  await section(page, 'filters');
+  expect(await hidden()).toBe(0);
+  expect(await info(page)).toEqual(before);
+});
+
+test('con un texto elegido se le puede poner un estilo a la foto', async ({ page }, t) => {
+  test.skip(!phone(t.project.name), 'en la compu el panel muestra el texto');
+  await openApp(page);
+  await tool(page, 'text');
+  await page.getByRole('button', { name: 'Agregar texto' }).click();
+  await expect(page.locator('[data-text-input]')).toBeFocused();
+  await page.waitForTimeout(150);
+  await page.locator('[data-text-input]').blur();
+  await expect(page.locator('[data-sheet-open="props"]')).toHaveAttribute('aria-label', 'Texto');
+  // Las barras vuelven un momento después de terminar de escribir.
+  await expect(page.locator('nav [data-sheet="styles"]')).toBeVisible();
+  await section(page, 'styles');
+  await page.locator('[data-preset="Siesta"]').click();
+  expect((await info(page)).active).toBe('Siesta 1');
 });

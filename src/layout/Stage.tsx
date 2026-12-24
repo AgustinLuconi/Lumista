@@ -157,7 +157,7 @@ class StageRenderer {
     o.save();
     o.beginPath();
     o.arc(cx, cy, R, 0, Math.PI * 2);
-    o.fillStyle = '#0b0d10';
+    o.fillStyle = '#0f0f0f';
     o.fill();
     o.clip();
     o.imageSmoothingEnabled = true;
@@ -297,7 +297,7 @@ export function Stage() {
       ref={host}
       id="stage"
       aria-label="Lienzo"
-      className="relative touch-none overflow-hidden bg-[#0b0d10] outline-none [grid-area:stage]"
+      className="relative touch-none overflow-hidden bg-stage outline-none [grid-area:stage] wide:rounded-t-[18px]"
       tabIndex={-1}
     >
       <canvas ref={main} className="absolute inset-0 size-full" />

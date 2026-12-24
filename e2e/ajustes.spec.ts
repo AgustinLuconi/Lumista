@@ -1,5 +1,5 @@
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
-import { collectErrors, drag, info, openApp, pixel, tool } from './helpers';
+import { collectErrors, drag, info, openApp, pixel, section, tool } from './helpers';
 
 const isPhone = (t: TestInfo) => t.project.name === 'celular';
 const panel = async (page: Page, t: TestInfo) => {
@@ -36,6 +36,7 @@ test('luz y color: un arrastre es un paso, y se puede seguir ajustando al volver
   await page.waitForTimeout(400);
   await shot(page, t, 'galeria');
   const before = await pixel(page, 256, 256);
+  await section(page, 'adjust');
   await button(page, 'Luz y color').click();
   expect(await pixel(page, 256, 256)).toEqual(before);
   await slide(page, 'Exposición', 0.8);
@@ -63,6 +64,7 @@ test('curvas: agregar, mover y sacar un punto', async ({ page }, t) => {
   await openApp(page);
   await panel(page, t);
   const before = await pixel(page, 256, 256);
+  await section(page, 'adjust');
   await button(page, 'Curvas').click();
   const box = page.locator('[data-curve]');
   await expect(page.locator('[data-histogram]')).toBeVisible();
@@ -97,6 +99,7 @@ test('niveles, tono, blanco y negro e invertir', async ({ page }, t) => {
   await openApp(page);
   await panel(page, t);
   const before = await pixel(page, 256, 256);
+  await section(page, 'adjust');
   await button(page, 'Niveles').click();
   await expect(page.locator('[data-histogram]')).toBeVisible();
   const h = page.getByRole('slider', { name: 'Negros', exact: true });
@@ -113,6 +116,7 @@ test('niveles, tono, blanco y negro e invertir', async ({ page }, t) => {
   expect(await pixel(page, 256, 256)).toEqual(before);
 
   await button(page, 'Otro ajuste').click();
+  await section(page, 'adjust');
   await button(page, 'Tono y saturación').click();
   await button(page, 'Rojos').click();
   await slide(page, 'Tono', 0.8);
@@ -120,11 +124,13 @@ test('niveles, tono, blanco y negro e invertir', async ({ page }, t) => {
   expect(await pixel(page, 256, 256)).not.toEqual(before);
 
   await button(page, 'Otro ajuste').click();
+  await section(page, 'adjust');
   await button(page, 'Blanco y negro').click();
   const [r, g, bl] = await pixel(page, 256, 256);
   expect([g, bl]).toEqual([r, r]);
   await shot(page, t, 'bn');
   await button(page, 'Otro ajuste').click();
+  await section(page, 'adjust');
   await button(page, 'Invertir').click();
   expect((await pixel(page, 256, 256))[0]).toBe(255 - r!);
   expect((await info(page)).layers).toHaveLength(5);
@@ -148,6 +154,7 @@ test('la selección queda como máscara del ajuste', async ({ page }, t) => {
   const inside = await pixel(page, 150, 150);
   const outside = await pixel(page, 300, 300);
   await panel(page, t);
+  await section(page, 'adjust');
   await button(page, 'Invertir').click();
   expect((await info(page)).layers[0]).toMatchObject({ type: 'adjust', mask: true });
   expect((await pixel(page, 150, 150))[0]).toBe(255 - inside[0]!);
@@ -158,6 +165,7 @@ test('estilos y tablas .cube', async ({ page }, t) => {
   await openApp(page);
   await panel(page, t);
   const before = await pixel(page, 256, 256);
+  await section(page, 'styles');
   await page.locator('[data-preset="Siesta"]').click();
   expect((await info(page)).active).toBe('Siesta 1');
   await page.locator('[data-preset="Sepia"]').click();
@@ -189,6 +197,7 @@ test('filtros: vista previa, cancelar, aplicar y un solo paso', async ({ page },
   await openApp(page);
   await panel(page, t);
   const before = await pixel(page, 256, 256);
+  await section(page, 'filters');
   await button(page, 'Pixelar').click();
   await done(page);
   expect(await pixel(page, 252, 252)).toEqual(await pixel(page, 262, 262));
@@ -211,6 +220,7 @@ test('filtros: vista previa, cancelar, aplicar y un solo paso', async ({ page },
     expect(await pixel(page, 256, 256)).toEqual(before);
   }
   // Deshacer con el filtro abierto lo descarta.
+  await section(page, 'filters');
   await button(page, 'Desenfocar').click();
   await done(page);
   await page.keyboard.press('Control+z');
@@ -226,6 +236,7 @@ test('un filtro respeta la selección', async ({ page }, t) => {
   const out = await pixel(page, 320, 250);
   const inn = await pixel(page, 250, 250);
   await panel(page, t);
+  await section(page, 'filters');
   await button(page, 'Pixelar').click();
   await slide(page, 'Tamaño del bloque', 0.5);
   await done(page);
@@ -245,6 +256,7 @@ test('foto grande: la vista previa es aproximada y al aplicar se hace completa, 
   });
   const corner = await pixel(page, 3990, 2990);
   await panel(page, t);
+  await section(page, 'filters');
   await button(page, 'Pixelar').click();
   await done(page);
   await expect(page.getByText('La foto es grande', { exact: false })).toBeVisible();

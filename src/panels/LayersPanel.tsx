@@ -8,6 +8,7 @@ import { focusText } from '@/tools/text';
 import { cx } from '@/ui/cx';
 import { Icon } from '@/ui/icons';
 import { IconButton } from '@/ui/kit';
+import { rangeFill } from '@/ui/range';
 import { openLayerMenu } from './LayerMenu';
 import { LayerThumb, MaskThumb } from './Thumb';
 
@@ -60,7 +61,7 @@ const ROW = 56;
 
 function LayerHead({ layer }: { layer: Layer }) {
   return (
-    <div className="grid gap-1 border-b border-line px-3 py-2">
+    <div className="grid gap-1 px-3 pt-2 pb-1">
       <div className="flex items-center gap-2">
         <select
           aria-label="Modo de fusión"
@@ -69,7 +70,7 @@ function LayerHead({ layer }: { layer: Layer }) {
           onChange={(e) =>
             editor.updateLayer(layer.id, { blend: e.target.value as BlendMode }, 'Modo de fusión')
           }
-          className="h-9 flex-1 rounded-lg border border-line bg-panel2 px-2 text-[13px]"
+          className="h-10 flex-1 rounded-[10px] bg-panel2 px-2.5 text-[13px]"
         >
           {BLENDS.map(([g, items]) => (
             <optgroup key={g} label={g}>
@@ -96,7 +97,8 @@ function LayerHead({ layer }: { layer: Layer }) {
         <input
           type="range"
           aria-label="Opacidad de la capa"
-          className="h-9 flex-1"
+          className="range h-9 flex-1"
+          style={rangeFill(layer.opacity)}
           min={0}
           max={100}
           value={Math.round(layer.opacity * 100)}
@@ -187,7 +189,7 @@ export function LayersPanel() {
                 if (!drag) openLayerMenu(l.id);
               }}
               className={cx(
-                'flex items-center gap-1.5 border-b border-line/60 pr-1',
+                'mx-2 flex items-center gap-1.5 rounded-xl pr-1',
                 on && 'bg-accent-soft',
                 drag?.id === l.id && 'opacity-40',
                 !l.visible && 'text-dim',
@@ -230,7 +232,7 @@ export function LayersPanel() {
                 onClick={() => editor.setActive(l.id)}
                 onDoubleClick={() => l.type === 'text' && focusText()}
                 className={cx(
-                  'checker size-10 flex-none overflow-hidden rounded-md border-2',
+                  'checker size-10 flex-none overflow-hidden rounded-lg border-2',
                   on && !editMask ? 'border-accent' : 'border-line',
                 )}
               >
@@ -243,7 +245,7 @@ export function LayersPanel() {
                   aria-pressed={on && editMask}
                   onClick={() => editor.setActive(l.id, true)}
                   className={cx(
-                    'relative size-10 flex-none overflow-hidden rounded-md border-2',
+                    'relative size-10 flex-none overflow-hidden rounded-lg border-2',
                     on && editMask ? 'border-accent' : 'border-line',
                     !l.mask.enabled && 'opacity-40',
                   )}
@@ -288,11 +290,7 @@ export function LayersPanel() {
           />
         )}
       </ul>
-      <div
-        className="flex justify-between border-t border-line px-1.5 py-1"
-        role="toolbar"
-        aria-label="Acciones de capas"
-      >
+      <div className="flex justify-between px-2 py-1.5" role="toolbar" aria-label="Acciones de capas">
         <IconButton icon="plus" label="Capa vacía nueva" onClick={() => editor.addEmpty()} />
         <IconButton
           icon="image"

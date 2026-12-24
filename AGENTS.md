@@ -36,6 +36,9 @@ e2e/          Playwright (helpers.ts: openApp, tool, drag, pixel, info)
 ## Reglas de interfaz
 
 - Todo tiene que poder hacerse **con el dedo** en un celular de 360 px: blancos de 40 px o más, nada que dependa de teclado o de pasar el mouse. Las opciones van en una tira que se desliza (`src/tools/options.tsx`: OptButton, OptSlider, Chip, Sep, BrushSliders, ColorPick); los hijos llevan `flex-none`.
+- Colores: solo los del tema (`src/styles/index.css`). Los grises no llevan tinte, para no engañar al ojo al corregir una foto. El amarillo (`accent`) marca lo activo y la acción principal, con texto `on-accent` encima.
+- Deslizadores: clase `range` y `rangeFill(0 a 1)` de `src/ui/range.ts` para la parte llena.
+- Retoque tiene tres secciones (Estilos, Ajustes, Filtros): qué se muestra lo decide `useRetouch()` en `src/panels/adjust/sections.ts`, y se cambia con `showSection()`. En la compu son pestañas del panel; en el celular parado, botones de la barra de abajo, donde un panel abierto ocupa el lugar de las herramientas.
 - Avisos `uiActions.toast`, esperas `uiActions.busy`, diálogos `uiActions.dialog`. Nada de `alert/confirm/prompt`.
 - Errores en español con `UserFacingError` y `userMessage(e)`.
 - Descargas solo con `saveFile` (`src/files/save.ts`): también anda dentro de Claude.

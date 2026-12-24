@@ -28,8 +28,8 @@ export function App() {
       data-ready={ready || undefined}
       className={
         open
-          ? "grid h-dvh grid-cols-[76px_minmax(0,1fr)_300px] grid-rows-[52px_52px_minmax(0,1fr)] [grid-template-areas:'top_top_top'_'options_options_options'_'rail_stage_panel'] phone:grid-cols-[minmax(0,1fr)] phone:grid-rows-[52px_minmax(0,1fr)_auto_auto_auto] phone:[grid-template-areas:'top'_'stage'_'options'_'panel'_'rail'] phone:landscape:grid-cols-[minmax(0,1fr)_auto] phone:landscape:grid-rows-[48px_minmax(0,1fr)_auto_auto] phone:landscape:[grid-template-areas:'top_top'_'stage_panel'_'options_panel'_'rail_panel']"
-          : "grid h-dvh grid-cols-[minmax(0,1fr)] grid-rows-[52px_minmax(0,1fr)] [grid-template-areas:'top'_'stage']"
+          ? "grid h-dvh grid-cols-[84px_minmax(0,1fr)_340px] grid-rows-[60px_minmax(0,1fr)_auto] [grid-template-areas:'top_top_top'_'rail_stage_panel'_'rail_options_panel'] phone:grid-cols-[minmax(0,1fr)] phone:grid-rows-[56px_minmax(0,1fr)_auto_auto_auto] phone:[grid-template-areas:'top'_'stage'_'options'_'panel'_'rail'] phone:landscape:grid-cols-[minmax(0,1fr)_auto] phone:landscape:grid-rows-[48px_minmax(0,1fr)_auto_auto] phone:landscape:[grid-template-areas:'top_top'_'stage_panel'_'options_panel'_'rail_panel']"
+          : "grid h-dvh grid-cols-[minmax(0,1fr)] grid-rows-[60px_minmax(0,1fr)] [grid-template-areas:'top'_'stage']"
       }
     >
       <TopBar />

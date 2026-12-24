@@ -12,7 +12,7 @@ export function Toasts() {
       {toasts.map((t) => (
         <div
           key={t.id}
-          className={`animate-pop rounded-[10px] border bg-[#2a2a31] px-4 py-2.5 font-medium shadow-[0_6px_24px_rgba(0,0,0,.4)] ${t.kind === 'err' ? 'border-err' : t.kind === 'ok' ? 'border-ok' : 'border-line'}`}
+          className={`animate-pop rounded-[10px] border bg-panel2 px-4 py-2.5 font-medium shadow-[0_6px_24px_rgba(0,0,0,.4)] ${t.kind === 'err' ? 'border-err' : t.kind === 'ok' ? 'border-ok' : 'border-line'}`}
         >
           {t.text}
         </div>

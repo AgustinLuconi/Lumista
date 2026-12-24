@@ -1,10 +1,12 @@
-import { useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { assetUrl } from '@/core/assets';
-import { editor, useEditor } from '@/core/editor';
+import { damage, editor, useEditor } from '@/core/editor';
 import { uiActions } from '@/core/store';
+import * as tree from '@/core/tree';
 import { useView, view } from '@/core/view';
 import { closeProject, useSaveState } from '@/files/autosave';
 import { chooseFiles, openFiles } from '@/files/open';
+import { HoldButton } from '@/panels/adjust/HoldButton';
 import { removeBackground } from '@/tools/select/subject';
 import { Icon, type IconName } from '@/ui/icons';
 import { Button, IconButton } from '@/ui/kit';
@@ -73,6 +75,38 @@ function openMenu(): void {
   close = uiActions.dialog('Lumista', <MainMenu close={() => close()} />);
 }
 
+/** Muestra la foto sin estilos ni ajustes. Se ocultan solo en pantalla: no es un cambio del documento. */
+function Compare() {
+  const ids = useEditor((s) =>
+    s.doc
+      ? tree
+          .flatten(s.doc.layers)
+          .filter((r) => r.layer.type === 'adjust' && r.layer.visible)
+          .map((r) => r.layer.id)
+          .join(' ')
+      : '',
+  );
+  const hidden = useRef<string[]>([]);
+  const hold = useCallback(
+    (on: boolean) => {
+      const list = on ? ids.split(' ') : hidden.current;
+      hidden.current = on ? list : [];
+      if (!list.length) return;
+      useEditor.setState((s) => {
+        const skip = new Set(s.skip);
+        for (const id of list)
+          if (on) skip.add(id);
+          else skip.delete(id);
+        return { skip: skip.size ? skip : null };
+      });
+      damage();
+    },
+    [ids],
+  );
+  if (!ids) return null;
+  return <HoldButton label="Ver sin ajustes" text="Ver sin ajustes" className="wide:px-2.5" onHold={hold} />;
+}
+
 function ProjectName({ name }: { name: string }) {
   const [draft, setDraft] = useState<string | null>(null);
   const save = useSaveState((s) => s.state);
@@ -96,7 +130,7 @@ function ProjectName({ name }: { name: string }) {
         className="w-full max-w-72 truncate rounded bg-transparent px-1 text-[14px] font-semibold hover:bg-panel2 focus:bg-panel2"
       />
       <span
-        className={`px-1 text-[11px] leading-tight ${save === 'error' ? 'text-err' : 'text-muted'}`}
+        className={`px-1 text-[12px] leading-tight ${save === 'error' ? 'text-err' : 'text-muted'}`}
         data-save={save}
       >
         {SAVE_TEXT[save]}
@@ -110,7 +144,7 @@ export function TopBar() {
   const { canUndo, canRedo } = useEditor();
   const z = useView((s) => s.z);
   return (
-    <header className="flex items-center gap-1 border-b border-line bg-rail px-2 [grid-area:top]">
+    <header className="flex items-center gap-1 px-3 [grid-area:top] phone:bg-panel phone:px-2">
       <button
         type="button"
         aria-label="Menú de Lumista"
@@ -119,8 +153,8 @@ export function TopBar() {
         disabled={!doc}
         className="flex h-11 flex-none items-center gap-2 rounded-lg px-1.5 hover:bg-panel2 disabled:hover:bg-transparent"
       >
-        <img src={assetUrl('logo.svg')} alt="" className="size-8" />
-        <span className="font-display text-[18px] font-bold max-lg:hidden">Lumista</span>
+        <img src={assetUrl('logo.svg')} alt="" className="size-[34px]" />
+        <span className="font-display text-[20px] font-bold max-lg:hidden">Lumista</span>
         {doc && <Icon name="menu" className="size-4 text-muted" />}
       </button>
       {doc ? (
@@ -128,6 +162,7 @@ export function TopBar() {
           <ProjectName name={doc.name} />
           <IconButton icon="undo" label="Deshacer" disabled={!canUndo} onClick={() => editor.undo()} />
           <IconButton icon="redo" label="Rehacer" disabled={!canRedo} onClick={() => editor.redo()} />
+          <Compare />
           <span className="flex items-center phone:hidden">
             <IconButton icon="zoomOut" label="Alejar" onClick={() => view.zoomOut()} />
             <button
@@ -141,7 +176,13 @@ export function TopBar() {
             <IconButton icon="zoomIn" label="Acercar" onClick={() => view.zoomIn()} />
           </span>
           <InstallButton />
-          <Button primary icon="download" onClick={openExport} title="Exportar">
+          <Button
+            primary
+            icon="download"
+            className="ml-1 min-h-10 wide:min-h-11 wide:px-4.5"
+            onClick={openExport}
+            title="Exportar"
+          >
             <span className="phone:hidden">Exportar</span>
           </Button>
         </>

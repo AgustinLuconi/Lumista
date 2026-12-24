@@ -43,7 +43,7 @@ export function AdjSlider({
   };
   const p = pos(value);
   const zero = min < 0 ? pos(0) : 0;
-  const at = (f: number) => `calc(9px + (100% - 18px) * ${f})`;
+  const at = (f: number) => `calc(10px + (100% - 20px) * ${f})`;
   const reset = () => {
     onCommit();
     onChange(initial);
@@ -51,32 +51,19 @@ export function AdjSlider({
   };
   const changed = value !== initial;
   return (
-    <div>
-      <div className="flex h-6 items-center justify-between text-[13px]">
-        <span className="truncate text-muted">{label}</span>
-        <button
-          type="button"
-          disabled={!changed}
-          title={`Restablecer ${label.toLowerCase()}`}
-          aria-label={`Restablecer ${label.toLowerCase()}`}
-          onClick={reset}
-          className="relative -my-2 -mr-1 inline-flex h-10 min-w-14 flex-none cursor-pointer items-center justify-end gap-1.5 rounded-md px-1 text-ink tabular-nums disabled:cursor-default"
-        >
-          {changed && <Icon name="rotateLeft" className="size-3.5 text-muted" />}
-          {format(value)}
-        </button>
-      </div>
-      <div className="relative h-8">
+    <div className="flex items-center gap-2 text-[13px]">
+      <span className="w-[88px] flex-none leading-tight">{label}</span>
+      <div className="relative h-10 flex-1 wide:h-8">
         <i
-          className="absolute inset-x-0 top-1/2 h-1.5 -translate-y-1/2 rounded-full bg-line"
+          className="absolute inset-x-0 top-1/2 h-1 -translate-y-1/2 rounded-full bg-[#4a4a4a]"
           style={track ? { background: track } : undefined}
         />
         {!track && (
           <i
-            className="absolute top-1/2 h-1.5 -translate-y-1/2 rounded-full bg-accent"
+            className="absolute top-1/2 h-1 -translate-y-1/2 rounded-full bg-accent"
             style={
               min < 0
-                ? { left: at(Math.min(p, zero)), width: `calc((100% - 18px) * ${Math.abs(p - zero)})` }
+                ? { left: at(Math.min(p, zero)), width: `calc((100% - 20px) * ${Math.abs(p - zero)})` }
                 : { left: 0, width: at(p) }
             }
           />
@@ -95,9 +82,20 @@ export function AdjSlider({
           onPointerCancel={onCommit}
           onKeyUp={onCommit}
           onDoubleClick={reset}
-          className="absolute inset-0 m-0 size-full cursor-pointer touch-pan-y appearance-none bg-transparent [&::-moz-range-thumb]:size-[18px] [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-2 [&::-moz-range-thumb]:border-[#101216] [&::-moz-range-thumb]:bg-white [&::-webkit-slider-thumb]:size-[18px] [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-[#101216] [&::-webkit-slider-thumb]:bg-white"
+          className="range range-bare absolute inset-0 size-full touch-pan-y"
         />
       </div>
+      <button
+        type="button"
+        disabled={!changed}
+        title={`Restablecer ${label.toLowerCase()}`}
+        aria-label={`Restablecer ${label.toLowerCase()}`}
+        onClick={reset}
+        className="-mr-1 inline-flex h-10 w-[58px] wide:h-8 flex-none cursor-pointer items-center justify-end gap-1 rounded-md px-1 text-ink tabular-nums disabled:cursor-default"
+      >
+        {changed && <Icon name="rotateLeft" className="size-3.5 text-muted" />}
+        {format(value)}
+      </button>
     </div>
   );
 }

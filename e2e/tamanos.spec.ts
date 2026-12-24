@@ -1,6 +1,6 @@
 // La interfaz se adapta a cualquier pantalla: nada cortado, tapado ni fuera de alcance.
 import { expect, test, type Page } from '@playwright/test';
-import { openApp } from './helpers';
+import { openApp, section } from './helpers';
 
 const SIZES: [string, number, number][] = [
   ['celular-minimo', 320, 568],
@@ -81,7 +81,7 @@ for (const [name, width, height] of SIZES)
     const btn = (n: string) => page.getByRole('button', { name: n, exact: true }).first();
     const sheet = async (id: string) => {
       const b = page.locator(`[data-sheet="${id}"]`);
-      const tab = page.getByRole('tab', { name: id === 'layers' ? 'Capas' : /^(Ajustes|Texto)$/ });
+      const tab = page.getByRole('tab', { name: id === 'layers' ? 'Capas' : /^(Retoque|Texto)$/ });
       if (await tab.count()) await tab.click();
       else if ((await b.isVisible()) && (await b.getAttribute('aria-pressed')) !== 'true') await b.click();
     };
@@ -102,7 +102,7 @@ for (const [name, width, height] of SIZES)
     await expect(page.locator('[data-text-input]')).toBeFocused();
     await page.waitForTimeout(150);
     await page.locator('[data-text-input]').blur();
-    await expect(page.locator('nav [data-tool="text"]')).toBeVisible();
+    await expect(page.locator('nav')).toBeVisible();
     await check('texto');
     await sheet('layers');
     await check('capas');
@@ -111,7 +111,10 @@ for (const [name, width, height] of SIZES)
     await page.keyboard.press('Escape');
     await page.getByRole('button', { name: /^Elegir Foto/ }).click();
     await sheet('props');
-    await check('ajustes');
+    for (const id of ['styles', 'filters', 'adjust'] as const) {
+      await section(page, id);
+      await check(id);
+    }
     await btn('Curvas').click();
     await check('curvas');
     await btn('Menú de Lumista').click();
